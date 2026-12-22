@@ -74,7 +74,7 @@ export function stage(el: HTMLElement) {
       timeline.progress(p);
       mark(starts.findLastIndex((at) => p >= at + (at && 0.04)));
     },
-    { from: 0, to: 1, lag: 0.16 },
+    { from: 0, to: 1, lag: 0.09 },
   );
 
   return () => {

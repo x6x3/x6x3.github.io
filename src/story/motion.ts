@@ -1,14 +1,14 @@
 import { gsap } from '../motion/gsap';
 import { follow } from '../motion/scroll';
 import { KEY, languages as sources } from '../content/machine';
-import { beats, shared, tokens } from './model';
+import { beats, played, shared, tokens } from './model';
 
 type Timeline = gsap.core.Timeline;
 
 const all = (root: Element, selector: string) => [...root.querySelectorAll<HTMLElement>(selector)];
 const box = (el: Element) => el.getBoundingClientRect();
 const paused = () => gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-const HELD = { from: 0, to: 1, lag: 0.09 };
+const HELD = { from: 0, to: 1, lag: 0.06 };
 
 /** From one opacity to another, whichever way the page moves. */
 const fade = (tl: Timeline, els: gsap.TweenTarget, from: number, to: number, at: number, duration: number, stagger: gsap.StaggerVars | number = 0) =>
@@ -78,7 +78,7 @@ export function languages(root: HTMLElement, pinned: boolean) {
         fade(tl, code[i + 1][b], 0, 1, t + 0.27, 0.0001);
       }
     });
-    tl.set({}, {}, beats.languages.length);
+    tl.set({}, {}, played.languages);
     drive(tl, root, HELD);
   });
 }
@@ -296,7 +296,7 @@ export function reading(root: HTMLElement, pinned: boolean) {
     b.from([floors[0].querySelector('.head'), ...all(second, '.ground')], { opacity: 0, duration: 0.12 }, 0.4);
     walk(b, floors, 0, 0.6, 0.27);
     walk(b, floors, 1, 1.5, 0.2);
-    b.set({}, {}, beats.runtime.length);
+    b.set({}, {}, played.runtime);
     drive(b, second, HELD);
 
     const c = paused();
@@ -305,12 +305,13 @@ export function reading(root: HTMLElement, pinned: boolean) {
     sweep(c, third, 0.02, swept - 0.02);
     fade(c, grid, 1, 0, 1.6, 0.2);
     found(c, third, 1.58, cell);
-    c.set({}, {}, beats.tools.length);
-    drive(c, third, HELD, (p) => test((p * beats.tools.length) / swept));
+    c.set({}, {}, played.tools);
+    drive(c, third, HELD, (p) => test((p * played.tools) / swept));
 
     const reach = () => {
+      const pace = beats.tools.length / played.tools;
       const p = -box(third).top / innerHeight;
-      if (p < swept || p > 1.5) scrollBy({ top: (1.15 - p) * innerHeight, behavior: 'instant' });
+      if (p < swept * pace || p > 1.5 * pace) scrollBy({ top: (1.15 * pace - p) * innerHeight, behavior: 'instant' });
     };
     third.addEventListener('reach', reach);
     undo = () => third.removeEventListener('reach', reach);

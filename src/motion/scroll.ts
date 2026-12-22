@@ -42,7 +42,7 @@ function step(time: number) {
 }
 
 /** Reports how far an element has travelled through the viewport. Asks for no frames once the page is still. */
-export function follow(el: Element, fn: Entry['fn'], { from = 1, to = 0, lag = 0.12 }: Options = {}) {
+export function follow(el: Element, fn: Entry['fn'], { from = 1, to = 0, lag = 0.08 }: Options = {}) {
   const entry: Entry = { el, from, to, ease: lag, fn, now: null };
   if (!entries.size) {
     addEventListener('scroll', wake, { passive: true });

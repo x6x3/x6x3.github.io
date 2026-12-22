@@ -111,7 +111,7 @@
 
 /* With motion: one frame that stays while the pictures pass through it. */
 .stage[data-live] {
-  height: calc(var(--screen) * 3.7);
+  height: calc(var(--screen) * 2.8);
 }
 
 .stage[data-live] .scene {

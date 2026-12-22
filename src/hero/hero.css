@@ -38,7 +38,7 @@
   position: absolute;
   inset: -4% -22%;
   pointer-events: none;
-  animation: appear 500ms 1200ms ease-out both;
+  animation: appear 300ms var(--wait, 600ms) ease-out both;
 }
 
 .hero-still img {
@@ -58,11 +58,11 @@
 /* The live picture is laid over the still one, which leaves once it is covered. */
 .hero[data-live='land'] .hero-still {
   visibility: hidden;
-  transition: visibility 0s 400ms;
+  transition: visibility 0s 250ms;
 }
 
 .hero[data-live='land'] canvas {
-  animation: appear 400ms ease-out both;
+  animation: appear 250ms ease-out both;
 }
 
 .hero-live {
@@ -79,6 +79,7 @@
 
 @media (min-width: 600px) and (max-height: 540px), (min-width: 900px) {
   .hero.shell {
+    --wait: 900ms;
     --figure: calc(var(--screen) - var(--bar) - 1.08 * var(--h2) - 60px);
     padding-bottom: 12px;
   }

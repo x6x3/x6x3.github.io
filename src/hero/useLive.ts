@@ -2,11 +2,13 @@ import { useEffect, type RefObject } from 'react';
 
 const saveData = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
-function whenIdle(run: () => void) {
-  const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 800 }) : setTimeout(run, 100));
-  if (document.readyState === 'complete') idle();
-  else addEventListener('load', idle, { once: true });
-}
+const whenIdle = (run: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 200 }) : setTimeout(run, 50));
+
+/** The still picture goes first on a slow line. */
+const pictured = (img: HTMLImageElement) =>
+  img.complete ? Promise.resolve() : new Promise<void>((done) => {
+    for (const type of ['load', 'error']) img.addEventListener(type, () => done(), { once: true });
+  });
 
 export function useLive(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -19,13 +21,12 @@ export function useLive(ref: RefObject<HTMLElement | null>) {
       stop?.();
       stop = undefined;
       if (plain.matches || saveData()) return;
-      whenIdle(async () => {
-        const live = turn === run && (await import('./live').catch(() => null));
-        if (!live || turn !== run) return;
+      pictured(ref.current!.querySelector('img')!).then(() => import('./live')).then((live) => whenIdle(() => {
+        if (turn !== run) return;
         const hero = ref.current!;
         const [copy, box, still, host] = ['.hero-copy', '.hero-figure', '.hero-still', '.hero-live'].map((s) => hero.querySelector<HTMLElement>(s)!);
         stop = live.mountLive({ hero, copy, box, still, host });
-      });
+      }), () => {});
     };
 
     start();

@@ -7,7 +7,7 @@ import { NARROW, WIDE, type Layout } from './wall';
 
 type Parts = { hero: HTMLElement; copy: HTMLElement; box: HTMLElement; still: HTMLElement; host: HTMLElement };
 
-const ARRIVE = 1.35;
+const ARRIVE = 0.95;
 const WAVE = 0.95;
 const HOLD = 1300;
 const QUALITY = [1, 0.8, 0.62];
@@ -120,7 +120,7 @@ export function mountLive({ hero, copy, box, still, host }: Parts) {
     const sharp = ratio * (moving ? QUALITY[quality] : 1);
     if (sized !== (sized = `${width},${height},${sharp}`)) glass.size(width, height, sharp);
     const drawn = glass.draw(shape, drop.bead, {
-      written: arrivesNew ? Math.min(1, age / 0.8) : 1,
+      written: arrivesNew ? Math.min(1, age / 0.55) : 1,
       pull: formed < 1 ? 9 * Math.sin(Math.PI * formed) : 0,
     });
     if (!drawn) return lost();

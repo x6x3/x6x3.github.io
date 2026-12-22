@@ -92,9 +92,12 @@ export function step(from: number, key: string, whole = false): number | undefin
 
 /** How long each scene stays, in window heights, and when its neighbours take over. */
 export const beats = {
-  languages: { length: 2.9, tail: 0.6 },
+  languages: { length: 2, tail: 0.6 },
   /** Static begins this long before the code above has left. */
   static: { overlap: 1.3, length: 2.35, text: 1.05, leave: 0.35 },
-  runtime: { overlap: 1.3, length: 2.5, text: 0.8, leave: 0 },
-  tools: { overlap: 0, length: 3.3, text: 0, leave: 1.95 },
+  runtime: { overlap: 1.3, length: 1.9, text: 0.8, leave: 0 },
+  tools: { overlap: 0, length: 2.3, text: 0, leave: 1.35 },
 };
+
+/** How long each scene's timeline is; the scroll plays it over the length above. */
+export const played = { languages: 3, runtime: 2.5, tools: 3.3 };
