@@ -21,20 +21,25 @@ export const biography = [
   'I learned to program before I started using AI. Today, Claude Code, Codex and Cursor do a substantial share of the work. I’ve built my own workflows and an MCP server. I still decide how the pieces fit together and what to cut.',
 ];
 
+export const languages = 'Mostly C++, Swift, Objective-C and C, for iOS, iPadOS, macOS and Linux.';
+
 export const practice = [
   {
     title: 'Static',
     text: 'Before I run an app, I look at how its parts fit together. That gives me a first explanation for what I expect to see.',
+    using: 'IDA Pro, Ghidra and Hopper',
     pose: 0,
   },
   {
     title: 'Runtime',
     text: 'I run it and compare that explanation with what happens in memory. The interesting part is usually where the two disagree.',
+    using: 'Frida, FLEX and a debugger',
     pose: 0.5,
   },
   {
     title: 'Tools',
     text: 'When I keep asking the same question, I build a small tool to answer it.',
+    using: 'Theos for tweaks, Swift and C++ for the rest',
     pose: 1,
   },
 ];

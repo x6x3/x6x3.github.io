@@ -1,6 +1,6 @@
 # x6x3.github.io
 
-The source of [x6x3.github.io](https://x6x3.github.io/): React, TypeScript and Vite, with a Three.js figure that loads after the page.
+The source of [x6x3.github.io](https://x6x3.github.io/): React, TypeScript and Vite. The plates and the background lines are drawn with Three.js and the transitions use GSAP; both load after the page.
 
 ## Run it
 

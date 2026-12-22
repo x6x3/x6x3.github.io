@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from 'three';
-import type { Pose } from './pose';
+import { ease, type Pose } from './pose';
 
 export const PLATE = { size: 2, thickness: 0.065, radius: 0.23 };
 
@@ -52,6 +52,25 @@ export function measure(side: number, pose: Pose) {
     LAYERS.map((name, i) => [name, layer((i - 1) * pose.gap)]),
   ) as Record<LayerName, LayerMeasure>;
   return { lift: S * pose.gap * cosP, layers };
+}
+
+/**
+ * Right-hand corner of each plate's silhouette, halfway up its wall. Near a square-on
+ * view the two right-hand corners tie, so the point slides along the edge between them.
+ */
+export function corners(side: number, pose: Pose) {
+  const S = side * pose.scale;
+  const [sinP, cosP] = [Math.sin(pose.phi * RAD), Math.cos(pose.phi * RAD)];
+  const turn = pose.theta - 90 * Math.round(pose.theta / 90);
+  const [sinT, cosT] = [Math.sin(turn * RAD), Math.cos(turn * RAD)];
+  const c = PLATE.size / 2 - PLATE.radius;
+  const x = c + PLATE.radius * cosT;
+  const z = c * (1 - 2 * ease(-10, 10, turn)) - PLATE.radius * sinT;
+  const point = (i: number): [number, number] => [
+    side / 2 + S * (x * cosT - z * sinT),
+    side / 2 + S * ((x * sinT + z * cosT) * sinP - (i - 1) * pose.gap * cosP),
+  ];
+  return Object.fromEntries(LAYERS.map((name, i) => [name, point(i)])) as Record<LayerName, [number, number]>;
 }
 
 type RimPoint = { x: number; z: number; nx: number; nz: number };

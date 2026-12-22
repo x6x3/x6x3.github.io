@@ -4,7 +4,7 @@ import {
 } from 'three';
 import type { LayerName } from './geometry';
 
-export type Uniforms = Record<'uView' | 'uTurn' | 'uGap' | 'uStage' | 'uMask', IUniform>;
+export type Uniforms = Record<'uView' | 'uTurn' | 'uGap' | 'uStage' | 'uLead' | 'uBand' | 'uMask', IUniform>;
 
 const vertexShader = /* glsl */ `
 centroid varying vec3 vPos;
@@ -23,6 +23,8 @@ uniform vec3 uView;
 uniform vec2 uTurn;
 uniform float uGap;
 uniform float uStage;
+uniform vec3 uLead;
+uniform vec2 uBand;
 uniform sampler2D uMask;
 centroid varying vec3 vPos;
 centroid varying vec3 vNormal;
@@ -155,7 +157,7 @@ void main() {
 #else
   v += dial(vPos.xz) * (0.05 + 0.30 * sun + 0.12 * spec * (1.0 - hide));
 #endif
-  v *= 1.0 + 0.16 * stage(0.14) - 0.05 * stage(0.86);
+  v *= (1.0 + 0.16 * stage(0.14) - 0.05 * stage(0.86)) * uLead.x;
   gl_FragColor = vec4(tint(develop(v)), 1.0);
 }`;
 
@@ -169,9 +171,12 @@ void main() {
   float f0 = 0.82, rough = 0.27;
 #else
   float f0 = 0.038, rough = 0.32;
+  /* Lines closer than two pixels blur into a tone before they can beat. */
+  float dense = max(length(dFdx(vUv)), length(dFdy(vUv))) * 1024.0;
+  float soften = 0.8 * smoothstep(4.5, 7.0, dense);
   if (n.y > 0.5) {
-    line = texture2D(uMask, vUv, 0.35).r;
-    relief = line - texture2D(uMask, vUv + key.xz * 0.0016, 0.35).r;
+    line = texture2D(uMask, vUv, soften).r;
+    relief = line - texture2D(uMask, vUv + key.xz * 0.0016, soften).r;
   }
 #endif
   vec3 refl = reflect(-uView, n);
@@ -184,13 +189,19 @@ void main() {
   }
   float sun = max(dot(n, key), 0.0) * shade;
   float v = f0 * (spec * (1.0 - 0.35 * hide) + 0.35 * wide) + 0.012 * sun;
-  float cut = 1.15 * spec + 0.65 * wide + 1.2 * sun;
-  v = mix(v, cut * (1.0 + 0.5 * relief), line) - 0.03 * max(-relief, 0.0);
+  v -= 0.03 * max(-relief, 0.0);
 #ifdef EDGE
   v = mix(0.05 * v, v + 0.85 * rim(refl) * step(0.05, n.y), turned(n));
 #endif
-  v *= 1.0 + 0.16 * stage(0.86);
-  gl_FragColor = vec4(tint(develop(max(v, 0.0))), 1.0);
+  float lead = (1.0 + 0.16 * stage(0.86)) * uLead.z;
+  float cut = (1.15 * spec + 0.65 * wide + 1.2 * sun) * (1.0 + 0.5 * relief) * lead;
+  v = max(v * lead, 0.0);
+  /* Thin lines cover part of a pixel, so some of the mix belongs after the tone curve. */
+  float plate = develop(v);
+  float c = mix(develop(mix(v, cut, line)), mix(plate, develop(cut), line), 0.42);
+  float along = 0.5 + 0.5 * cos(atan(vPos.z, vPos.x) - uBand.x);
+  c = mix(plate, c, 1.0 + uBand.y * (0.95 * pow(along, 6.0) - 0.5));
+  gl_FragColor = vec4(tint(c), 1.0);
 }`;
 
 const glass = /* glsl */ `
@@ -223,7 +234,7 @@ void main() {
   a = 0.17;
   v = 0.0015 + spec * 0.09 + sheet * fresnel * 0.62;
 #endif
-  v *= 1.0 + 0.16 * stage(0.5);
+  v *= (1.0 + 0.16 * stage(0.5)) * uLead.y;
   float c = develop(v);
   gl_FragColor = vec4(tint(c), clamp(a + c * 0.6, 0.0, 1.0));
 }`;

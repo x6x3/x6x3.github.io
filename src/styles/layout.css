@@ -1,3 +1,8 @@
+.page {
+  position: relative;
+  z-index: 1;
+}
+
 .shell {
   width: 100%;
   max-width: calc(1320px + 2 * var(--margin));
@@ -7,19 +12,56 @@
 }
 
 .site-header {
-  position: absolute;
+  position: fixed;
   z-index: 10;
   top: 0;
   right: 0;
   left: 0;
+  pointer-events: none;
+}
+
+.site-header::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: calc(var(--bar) + var(--fade));
+  background: linear-gradient(
+    var(--page) calc(var(--bar) + 10px),
+    rgb(9 10 11 / 0.74) calc(var(--bar) + var(--fade) * 0.45),
+    rgb(9 10 11 / 0.26) calc(var(--bar) + var(--fade) * 0.72),
+    rgb(9 10 11 / 0)
+  );
+  content: '';
+  opacity: var(--veil, 1);
+}
+
+/* The bar leaves before its ground lifts, and the ground returns before the bar. */
+.site-header[data-away] .site-bar {
+  transform: translateY(calc(-1 * var(--bar) - 8px));
+  transition: transform 260ms 100ms var(--arrive);
+}
+
+.site-header[data-away]::before {
+  opacity: 0;
+  transition: opacity 240ms 420ms ease-out;
+}
+
+.site-header[data-back]:not([data-away])::before {
+  transition: opacity 100ms ease-out;
+}
+
+.site-bar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: calc(1320px + 2 * var(--margin));
-  margin-inline: auto;
-  padding-top: max(16px, env(safe-area-inset-top));
-  padding-left: max(var(--margin), env(safe-area-inset-left));
-  padding-right: max(var(--margin), env(safe-area-inset-right));
+  padding-top: calc(var(--bar) - 52px);
+  transition: transform 480ms 120ms var(--arrive);
+}
+
+.site-bar > * {
+  pointer-events: auto;
 }
 
 .home {
@@ -27,19 +69,66 @@
   align-items: center;
   min-width: 44px;
   min-height: 52px;
-  font: 500 1rem/1 var(--mono);
+  font: 500 min(1rem, 5vw) / 1 var(--mono);
   text-decoration: none;
 }
 
-.nav-section {
-  display: none;
-}
-
+/* The first screen ends on whole lines of the next heading. */
 .hero {
+  --lines: 3;
+  --lead: 48px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: space-between;
   gap: 24px;
-  padding-top: calc(116px + env(safe-area-inset-top));
+  min-height: calc(var(--screen) - var(--lead) - var(--lines) * 1.08 * var(--h2) - 8px);
+  padding-top: calc(var(--bar) + 32px);
+}
+
+.mask {
+  display: inline-block;
+  clip-path: inset(-0.1em -0.1em -0.12em);
+}
+
+.rise {
+  display: inline-block;
+  animation: rise 760ms var(--arrive) both;
+}
+
+.mask + .mask .rise {
+  animation-delay: 60ms;
+}
+
+.profession {
+  animation: settle 600ms 140ms var(--arrive) both;
+}
+
+.hero-links {
+  animation: appear 500ms 240ms ease-out both;
+}
+
+.line-mask {
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(112%);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
 
 .profession {
@@ -54,32 +143,38 @@
 .hero-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 28px;
-  margin-top: 20px;
+  gap: 4px 32px;
+  margin-top: 16px;
 }
 
-.hero-art,
-.practice-art {
-  position: relative;
+.hero-art {
   width: 100%;
-  max-width: 560px;
+  max-width: min(440px, var(--screen) * 0.44);
   margin-inline: auto;
-}
-
-.practice-art {
-  aspect-ratio: 1;
 }
 
 .hero-art .figure {
   width: 112%;
-  margin: -12% -6%;
+  margin: -15% -6% -4%;
+}
+
+.layers {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.layers button {
+  animation: appear 400ms ease-out both;
 }
 
 .about {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 32px;
-  padding-block: 64px var(--section);
+  padding-block: 48px var(--section);
+  scroll-margin-top: -48px;
 }
 
 .about h2 {
@@ -88,23 +183,63 @@
 
 .prose {
   display: grid;
-  gap: 1.3em;
-  max-width: 60ch;
+  gap: 1.5em;
+  max-width: 34em;
+  font-size: clamp(1.125rem, 1.02rem + 0.42vw, 1.375rem);
+  line-height: 1.58;
 }
 
+.languages {
+  max-width: 34ch;
+  color: var(--dim);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.prose p,
+.step {
+  transition: opacity 480ms var(--arrive);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-ahead] {
+    opacity: 0.72;
+  }
+}
+
+/* One pin for the figure, one reading line for the steps beside or below it. */
 .practice {
-  scroll-margin-top: max(28px, env(safe-area-inset-top));
+  --art: clamp(176px, 34vh, 380px);
+  --pin: calc(var(--bar) + 8px);
+  --read: calc((var(--pin) + var(--art) + 48px + var(--screen)) / 2);
 }
 
 .practice-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  grid-template-rows: auto calc(var(--art) + 56px) auto;
+}
+
+.practice-grid h2 {
+  position: relative;
+  z-index: 2;
+  padding-bottom: 16px;
+}
+
+.practice-art {
+  position: relative;
+  z-index: 1;
+  grid-row: 2 / -1;
+  grid-column: 1;
+  align-self: start;
+  width: 100%;
+  max-width: var(--art);
+  margin-inline: auto;
 }
 
 .practice-art figcaption {
   position: absolute;
-  top: calc(100% + 20px);
+  top: calc(100% + 40px);
   right: 0;
   left: 0;
   color: var(--dim);
@@ -114,32 +249,57 @@
 
 .pose-buttons {
   position: absolute;
-  right: 0;
-  bottom: -10px;
-  left: 0;
-  flex-wrap: wrap;
-  justify-content: center;
-  width: -moz-fit-content;
-  width: fit-content;
-  max-width: 100%;
-  margin-inline: auto;
+  bottom: -40px;
+  left: 50%;
+  width: max-content;
   border-radius: 26px;
+  transform: translateX(-50%);
+}
+
+.leader {
+  display: none;
 }
 
 .steps {
+  position: relative;
   display: grid;
-  gap: 40px;
-  margin-top: 52px;
+  grid-row: 3;
+  grid-column: 1;
+  grid-auto-rows: 1fr;
+}
+
+.step {
+  align-content: center;
+  display: grid;
+  min-height: calc(var(--screen) * 0.44);
+  padding-block: 24px;
 }
 
 .step p {
-  max-width: 46ch;
-  margin-top: 10px;
+  max-width: 44ch;
+  margin-top: 12px;
   text-wrap: balance;
 }
 
+.step .using {
+  color: var(--dim);
+  font-size: 1rem;
+}
+
+/* Spans the scroll that carries the first step's middle, then the last one's, to the reading line. */
+.track {
+  position: absolute;
+  top: calc(100% / 6 - var(--read));
+  left: 0;
+  width: 1px;
+  height: calc(100% * 2 / 3 + var(--screen));
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .work {
-  padding-top: var(--section);
+  padding-block: var(--section);
+  scroll-margin-top: calc(-1 * var(--section));
 }
 
 .release {
@@ -182,72 +342,61 @@
 }
 
 .site-footer {
-  padding-top: var(--section);
-  padding-bottom: calc(var(--section) + env(safe-area-inset-bottom));
+  padding-block: 32px calc(var(--section) + env(safe-area-inset-bottom));
+}
+
+.closing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 32px;
+}
+
+/* Single column: the figure stays above its steps, on a plain ground they slide under. */
+@media (max-width: 899.98px) and (min-height: 541px) {
+  .practice-art {
+    position: sticky;
+    top: var(--pin);
+  }
+
+  .practice-art::before {
+    position: absolute;
+    top: calc(-1 * var(--pin));
+    bottom: -84px;
+    left: 50%;
+    width: 100vw;
+    background: linear-gradient(var(--page) calc(100% - 36px), rgb(9 10 11 / 0));
+    content: '';
+    transform: translateX(-50%);
+  }
+
+  .practice-art figcaption {
+    display: none;
+  }
 }
 
 @media (min-width: 600px) and (max-height: 540px), (min-width: 900px) {
   .hero,
   .about,
   .practice-grid,
-  .with-image {
+  .with-image,
+  .site-footer {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--gutter);
-  }
-
-  .hero {
-    align-items: center;
-    padding-top: 80px;
-  }
-
-  .hero-art {
-    max-width: min(100%, 100vh - 90px);
-    max-width: min(100%, 100svh - 90px);
-  }
-
-  .practice-grid {
-    grid-template-rows: auto 1fr;
     column-gap: clamp(32px, 5vw, 80px);
   }
 
-  .practice-art {
-    grid-row: 1 / span 2;
-    max-width: min(100%, 100vh - 48px);
-    max-width: min(100%, 100svh - 48px);
-  }
-
-  .practice-grid h2,
-  .steps {
-    grid-column: 2;
-  }
-
-  .steps {
-    margin-top: 12px;
-  }
-}
-
-@media (min-width: 900px) and (min-height: 541px) {
-  .site-nav {
-    position: fixed;
-    top: max(20px, env(safe-area-inset-top));
-    right: max(var(--margin), env(safe-area-inset-right), calc((100vw - 1320px) / 2));
-  }
-
-  .site-header {
-    padding-top: max(20px, env(safe-area-inset-top));
-  }
-
-  .nav-section {
-    display: block;
-  }
-
   .hero {
-    padding-top: 104px;
+    --lines: 1;
+    --lead: 32px;
+    align-content: stretch;
+    align-items: center;
+    padding-top: calc(var(--bar) + 8px);
   }
 
   .hero-art {
-    max-width: min(100%, 680px, 100vh - 200px);
-    max-width: min(100%, 680px, 100svh - 200px);
+    max-width: min(100%, 620px, var(--screen) - var(--bar) - 150px);
   }
 
   .hero-art .figure {
@@ -255,58 +404,99 @@
     margin: -10%;
   }
 
-  .prose {
-    font-size: 1.1875rem;
-  }
-
   .about {
-    padding-top: clamp(72px, 10vh, 112px);
+    grid-template-rows: 1fr auto;
+    row-gap: 24px;
+    padding-top: 32px;
+    scroll-margin-top: -32px;
   }
-}
 
-@media (min-width: 900px) and (min-height: 620px) {
+  .about h2 {
+    position: sticky;
+    top: var(--clear);
+  }
+
+  .prose {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    gap: 1.8em;
+  }
+
+  .languages {
+    align-self: end;
+  }
+
   .practice {
-    --art: min(640px, 43vw, 100vh - 200px);
-    padding-block: calc((100vh - var(--art)) / 2);
-    scroll-margin-top: 0;
+    --art: min(600px, 42vw, var(--screen) - var(--bar) - 112px);
+    --pitch: calc(var(--screen) * 0.42);
+    --read: calc(var(--bar) * 0.6 + var(--screen) * 0.42);
+    --pin: calc(var(--read) - var(--art) / 2 - 24px);
+  }
+
+  .practice-grid {
+    grid-template-rows: auto 1fr calc(var(--screen) * 0.08);
+  }
+
+  .practice-grid h2,
+  .steps {
+    grid-column: 2;
+  }
+
+  .practice-grid h2 {
+    grid-row: 1;
+    padding-bottom: max(0px, var(--read) - var(--clear) - 1.08 * var(--h2) - var(--pitch) / 2);
   }
 
   .practice-art {
     position: sticky;
-    top: calc((100vh - var(--art)) / 2);
-    max-width: var(--art);
-    margin-left: 0;
+    top: var(--pin);
+    grid-row: 1 / -1;
+    margin: calc(var(--pin) - var(--clear)) 0 0;
   }
 
-  @supports (height: 1svh) {
-    .practice {
-      --art: min(640px, 43vw, 100svh - 200px);
-      padding-block: calc((100svh - var(--art)) / 2);
-    }
-
-    .practice-art {
-      top: calc((100svh - var(--art)) / 2);
-    }
-  }
-
-  .work {
-    padding-block: 0 var(--section);
-    scroll-margin-top: 96px;
-  }
-
-  .site-footer {
-    padding-top: 0;
+  .pose-buttons {
+    bottom: -24px;
   }
 
   .steps {
-    gap: 16vh;
-    margin-top: 10vh;
-    padding-bottom: 22vh;
+    grid-row: 2;
   }
 
-  .step h3,
-  .step p {
-    transition: color 300ms ease;
+  .step {
+    min-height: var(--pitch);
+  }
+
+  .site-footer {
+    padding-block: 0 calc(var(--section) * 0.75 + env(safe-area-inset-bottom));
+  }
+
+  .closing {
+    grid-column: 2;
+  }
+}
+
+@media (min-width: 900px) {
+  .leader {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: rgb(243 244 245 / 0.5);
+    stroke-width: 1;
+    pointer-events: none;
+  }
+
+  .leader path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .leader circle {
+    fill: var(--heading);
+    stroke: none;
   }
 
   .step p {
@@ -314,8 +504,33 @@
   }
 }
 
-@media (min-width: 900px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
-  .steps[data-tracking] .step:not([data-active]) :is(h3, p) {
-    color: var(--dim);
+@media (min-width: 900px) and (min-height: 760px) {
+  .hero {
+    --lines: 3;
+    --lead: 40px;
+  }
+
+  .hero-art {
+    max-width: min(100%, 620px, var(--screen) - var(--bar) - 290px);
+  }
+
+  .about {
+    padding-top: 40px;
+    scroll-margin-top: -40px;
+  }
+}
+
+@media (min-width: 600px) and (max-height: 540px) {
+  .hero {
+    grid-template-columns: 1.15fr 1fr;
+    column-gap: 24px;
+  }
+
+  .hero-art {
+    max-width: min(100%, var(--screen) - var(--bar) - 130px);
+  }
+
+  .practice-art figcaption {
+    display: none;
   }
 }

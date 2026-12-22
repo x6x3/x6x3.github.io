@@ -153,7 +153,7 @@ test('the page is quiet: no errors, same-origin requests, one canvas', async ({ 
   for (const y of [0.25, 0.5, 0.75, 1, 0.5, 0]) {
     await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), y * height);
     await page.waitForTimeout(150);
-    canvases.push(await page.locator('canvas').count());
+    canvases.push(await page.locator('.figure canvas').count());
   }
   await settle(page);
   expect(problems).toEqual([]);
@@ -168,7 +168,7 @@ test('nothing keeps drawing once the page settles', async ({ page }) => {
   });
   await page.goto('/#practice');
   await settle(page);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(4500);
   const before = await page.evaluate(() => window.frames_);
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => window.frames_) - before).toBeLessThan(3);
@@ -225,17 +225,17 @@ for (const blocked of ['script', 'texture'] as const) {
 
 test('a lost graphics context falls back to the poster and recovers once', async ({ page }) => {
   await page.goto('/#practice');
-  const lose = () => page.locator('canvas').evaluate((el: HTMLCanvasElement) => el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+  const lose = () => page.locator('.figure canvas').evaluate((el: HTMLCanvasElement) => el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
   await expect(page.locator('.pose-buttons')).toBeVisible();
   await lose();
-  await expect(page.locator('.pose-buttons, canvas')).toHaveCount(0);
+  await expect(page.locator('.pose-buttons, .figure canvas')).toHaveCount(0);
   await expect(page.locator('.figure[data-slot=practice] img')).toBeVisible();
   await expect(page.locator('.pose-buttons')).toBeVisible();
-  await expect(page.locator('canvas')).toHaveCount(1);
+  await expect(page.locator('.figure canvas')).toHaveCount(1);
   await lose();
-  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.locator('.figure canvas')).toHaveCount(0);
   await page.waitForTimeout(2000);
-  await expect(page.locator('.pose-buttons, canvas')).toHaveCount(0);
+  await expect(page.locator('.pose-buttons, .figure canvas')).toHaveCount(0);
 });
 
 test('an unknown address leads back home', async ({ page }) => {

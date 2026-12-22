@@ -29,9 +29,19 @@
     background: var(--graphite);
     outline: 1px solid var(--dim);
   }
+
+  [data-ahead][data-ahead] {
+    opacity: 1;
+  }
 }
 
 @media (forced-colors: active) {
+  html,
+  .site-header::before,
+  .practice-art::before {
+    background: Canvas;
+  }
+
   .glass {
     border: 1px solid ButtonText;
     background: Canvas;
@@ -43,12 +53,24 @@
     display: none;
   }
 
+  .glide {
+    display: none;
+  }
+
+  [data-ahead][data-ahead] {
+    opacity: 1;
+  }
+
   .site-nav a,
-  .glass-link {
+  a.glass-action {
     color: LinkText;
   }
 
-  .pose-buttons button[aria-pressed='true'] .press {
+  .leader {
+    stroke: CanvasText;
+  }
+
+  .glass-group :is([aria-pressed='true'], [aria-current]) .press {
     forced-color-adjust: none;
     color: HighlightText;
     background: Highlight;
@@ -72,6 +94,7 @@
   *::before,
   *::after {
     transition: none !important;
+    animation: none !important;
   }
 
   .text-link {
@@ -80,14 +103,27 @@
 
   .skip-link,
   .site-nav,
+  .field,
   .hero-art,
   .practice-art {
     display: none;
   }
 
   .site-header,
-  .practice {
+  .about h2 {
     position: static;
+  }
+
+  .site-header[data-away] .site-bar {
+    transform: none;
+  }
+
+  .site-header::before {
+    content: none;
+  }
+
+  .site-bar,
+  .practice {
     padding-block: 0;
   }
 
@@ -95,7 +131,8 @@
   .about,
   .practice-grid {
     display: block;
-    padding-top: 24px;
+    min-height: 0;
+    padding-block: 24px 0;
   }
 
   .steps {
@@ -103,10 +140,33 @@
     padding: 0;
   }
 
+  .step {
+    min-height: 0;
+  }
+
   .step,
-  .prose p {
+  .prose p,
+  .languages {
     margin-top: 16px;
     break-inside: avoid;
+  }
+
+  [data-rise],
+  [data-settle],
+  [data-ahead],
+  .line {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .site-footer {
+    display: block;
+    min-height: 0;
+    padding-block: 32px 0;
+  }
+
+  .closing a[href='#main'] {
+    display: none;
   }
 
   .glass {

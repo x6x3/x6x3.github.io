@@ -7,9 +7,38 @@
   --dim: #a4a8af;
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --h2: min(clamp(2rem, 1.5rem + 1.9vw, 3.25rem), 16vw);
+
+  --screen: 100vh;
   --margin: clamp(16px, calc(7.05vw - 5.5px), 96px);
   --gutter: 24px;
-  --section: clamp(88px, 14vh, 144px);
+  --section: clamp(96px, 18vh, 176px);
+
+  /* Header: its lower edge, the fade under it, and where anchors land. */
+  --bar: calc(max(16px, env(safe-area-inset-top)) + 52px);
+  --fade: 52px;
+  --clear: calc(var(--bar) + var(--fade) + 4px);
+
+  --arrive: cubic-bezier(0.22, 1, 0.36, 1);
   --press-in: 85ms ease-out;
-  --settle: 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --settle: 240ms var(--arrive);
+}
+
+@supports (height: 1svh) {
+  :root {
+    --screen: 100svh;
+  }
+}
+
+@media (max-height: 540px) {
+  :root {
+    --bar: calc(max(12px, env(safe-area-inset-top)) + 52px);
+    --fade: 40px;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 541px) {
+  :root {
+    --bar: calc(max(20px, env(safe-area-inset-top)) + 52px);
+  }
 }

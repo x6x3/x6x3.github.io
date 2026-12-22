@@ -2,13 +2,15 @@ import {
   LinearMipmapLinearFilter, LinearSRGBColorSpace, Mesh, NoColorSpace, NoToneMapping, OrthographicCamera, Scene,
   TextureLoader, Vector2, Vector3, WebGLRenderer,
 } from 'three';
-import { buildPlate, type LayerName } from './geometry';
+import { buildPlate, corners, type LayerName } from './geometry';
 import { plateMaterial, type Uniforms } from './material';
-import type { Pose } from './pose';
+import type { Light, Pose } from './pose';
 
 const RAD = Math.PI / 180;
 
 export type Tilt = { yaw: number; pitch: number };
+const EVEN: Light = { lead: [1, 1, 1], band: [0, 0] };
+
 export type Stage = Awaited<ReturnType<typeof createStage>>;
 
 export async function createStage(canvas: HTMLCanvasElement, engravingUrl: string) {
@@ -34,6 +36,8 @@ export async function createStage(canvas: HTMLCanvasElement, engravingUrl: strin
     uTurn: { value: new Vector2() },
     uGap: { value: 0 },
     uStage: { value: 0 },
+    uLead: { value: new Vector3(1, 1, 1) },
+    uBand: { value: new Vector2() },
     uMask: { value: mask },
   };
   const scene = new Scene();
@@ -56,14 +60,17 @@ export async function createStage(canvas: HTMLCanvasElement, engravingUrl: strin
   const inner = plate('glass', 2, { INNER: '' });
   const cap = plate('glass', 3);
 
+  let size = '';
+
   return {
     renderer,
     resize(side: number, ratio: number) {
+      if (size === (size = `${side},${ratio}`)) return;
       renderer.setPixelRatio(ratio);
       renderer.setSize(side, side, false);
     },
     /** `progress` only shifts emphasis between plates; the pose carries the geometry. */
-    draw(pose: Pose, progress: number, tilt: Tilt = { yaw: 0, pitch: 0 }) {
+    draw(pose: Pose, progress: number, tilt: Tilt = { yaw: 0, pitch: 0 }, light = EVEN) {
       const theta = (pose.theta + tilt.yaw) * RAD;
       const phi = (pose.phi + tilt.pitch) * RAD;
       const view = uniforms.uView.value as Vector3;
@@ -71,6 +78,8 @@ export async function createStage(canvas: HTMLCanvasElement, engravingUrl: strin
       (uniforms.uTurn.value as Vector2).set(Math.cos(theta), Math.sin(theta));
       uniforms.uGap.value = pose.gap;
       uniforms.uStage.value = progress;
+      (uniforms.uLead.value as Vector3).set(...light.lead);
+      (uniforms.uBand.value as Vector2).set(...light.band);
       base.position.y = -pose.gap;
       cap.position.y = inner.position.y = pose.gap;
 
@@ -83,6 +92,8 @@ export async function createStage(canvas: HTMLCanvasElement, engravingUrl: strin
       renderer.render(scene, camera);
       return !renderer.getContext().isContextLost();
     },
+    anchors: (side: number, pose: Pose, tilt: Tilt) =>
+      corners(side, { ...pose, theta: pose.theta + tilt.yaw, phi: pose.phi + tilt.pitch }),
     dispose() {
       for (const mesh of [base, middle, inner, cap]) for (const m of mesh.material) m.dispose();
       solid.dispose();

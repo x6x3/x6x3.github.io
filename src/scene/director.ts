@@ -1,5 +1,7 @@
-import { clamp01, ease, poseAt } from './pose';
+import type { PlateFrame } from './Figure';
+import { clamp01, ease, lightAt, poseAt, spreadAt } from './pose';
 import type { Stage } from './Scene';
+import { Spring } from './spring';
 
 type Third = 0 | 1 | 2;
 
@@ -7,7 +9,9 @@ export type SlotOptions = {
   slot: 'hero' | 'practice';
   root: HTMLElement;
   host: HTMLElement;
+  grip: HTMLElement;
   track: () => HTMLElement | null;
+  onFrame: (frame: PlateFrame) => void;
   onLive: (live: boolean) => void;
   onStage: (stage: Third) => void;
 };
@@ -15,10 +19,19 @@ export type SlotOptions = {
 type Slot = SlotOptions & {
   near: boolean;
   selected: number | null;
-  progress: number;
-  tween: { from: number; start: number | null } | null;
+  open: boolean;
+  progress: Spring;
+  /** A chosen pose is being travelled to; otherwise progress is tied to the scroll. */
+  gliding: boolean;
+  spread: Spring;
+  /** How far the practice light replaces the poster's. */
+  light: Spring;
+  /** Progress follows the scroll, as opposed to an inline figure showing its poster. */
+  tracked: boolean;
   third: Third | null;
 };
+
+type Hold = { slot: Slot; id: number; x: number; y: number; yaw: number; pitch: number; engaged: boolean };
 
 /** Progress shown by each poster, so the first live frame can land on top of it. */
 export const POSTER = { hero: 0, practice: 0.3 };
@@ -26,6 +39,14 @@ export const POSTER = { hero: 0, practice: 0.3 };
 const ENGRAVING = `${import.meta.env.BASE_URL}art/engraving.webp`;
 const QUALITY = [1, 0.8, 0.65];
 const RECOVERIES = 1;
+
+/** Follow rates per second: under the pointer, in the hand, and coming to rest. */
+const RATE = { hover: 9, held: 18, rest: 4.2, glide: 6.5 };
+const REACH = { yaw: 62, pitch: 8 };
+const INTRO = { ms: 620, spread: 0.3, yaw: -9 };
+
+const resist = (angle: number, reach: number) => reach * Math.tanh(angle / reach);
+const unresist = (angle: number, reach: number) => reach * Math.atanh(Math.max(-0.96, Math.min(0.96, angle / reach)));
 
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -67,8 +88,18 @@ class Director {
   private failed = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
   private losses = 0;
   private closed = false;
-  private tilt = { yaw: 0, pitch: 0 };
+  private rush = () => {};
+  private yaw = new Spring(0.02);
+  private pitch = new Spring(0.02);
   private aim = { yaw: 0, pitch: 0 };
+  private pull = { yaw: 0, pitch: 0 };
+  private rate = RATE.hover;
+  private hold: Hold | null = null;
+  /** Milliseconds into the hero's introduction; null before and after. */
+  private intro: number | null = null;
+  private introduced = false;
+  private scrolled = false;
+  private rest = 0;
   private quality = 0;
   private slow = 0;
   private steady = 0;
@@ -85,7 +116,7 @@ class Director {
   private sizes = new ResizeObserver(() => this.wake());
 
   constructor() {
-    addEventListener('scroll', this.level, { passive: true });
+    addEventListener('scroll', this.onScroll, { passive: true });
     addEventListener('resize', this.wake);
     addEventListener('pageshow', this.refresh);
     addEventListener('blur', this.level);
@@ -96,25 +127,38 @@ class Director {
 
   add(options: SlotOptions) {
     const slot: Slot = {
-      ...options, near: false, selected: null, progress: POSTER[options.slot], tween: null, third: null,
+      ...options, near: false, selected: null, open: false, gliding: false, tracked: false, third: null,
+      progress: new Spring(0.0004, POSTER[options.slot]), spread: new Spring(0.0004), light: new Spring(0.002),
     };
-    const move = (event: PointerEvent) => this.point(slot, event);
-    slot.root.addEventListener('pointermove', move, { passive: true });
-    slot.root.addEventListener('pointerleave', this.level);
+    const listening = new AbortController();
+    const on = { signal: listening.signal, passive: true };
+    const release = (event: PointerEvent) => event.pointerId === this.hold?.id && this.release();
+    slot.grip.addEventListener('pointerdown', (event) => this.grab(slot, event), on);
+    slot.grip.addEventListener('pointermove', (event) => this.move(slot, event), on);
+    slot.grip.addEventListener('pointerup', release, on);
+    slot.grip.addEventListener('pointercancel', release, on);
+    slot.grip.addEventListener('pointerleave', this.level, on);
     this.slots.add(slot);
     this.views.observe(slot.root);
     this.sizes.observe(slot.root);
+    if (this.failed) slot.onLive(false);
 
     return {
       select: (value: number | null) => {
         if (value === slot.selected) return;
         slot.selected = value;
-        slot.tween = this.still.matches || this.current !== slot ? null : { from: slot.progress, start: null };
+        slot.gliding = this.current === slot;
+        this.rush();
+        this.wake();
+      },
+      open: (value: boolean) => {
+        if (value === slot.open) return;
+        slot.open = value;
+        this.rush();
         this.wake();
       },
       remove: () => {
-        slot.root.removeEventListener('pointermove', move);
-        slot.root.removeEventListener('pointerleave', this.level);
+        listening.abort();
         this.views.unobserve(slot.root);
         this.sizes.unobserve(slot.root);
         if (this.current === slot) this.vacate();
@@ -128,9 +172,10 @@ class Director {
     this.closed = true;
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.retry);
+    clearTimeout(this.rest);
     this.views.disconnect();
     this.sizes.disconnect();
-    removeEventListener('scroll', this.level);
+    removeEventListener('scroll', this.onScroll);
     removeEventListener('resize', this.wake);
     removeEventListener('pageshow', this.refresh);
     removeEventListener('blur', this.level);
@@ -148,6 +193,7 @@ class Director {
     this.drawn = '';
     this.lastFrame = 0;
     if (document.hidden) {
+      this.release();
       cancelAnimationFrame(this.frameId);
       this.frameId = 0;
     } else {
@@ -160,6 +206,55 @@ class Director {
     this.wake();
   };
 
+  private onScroll = () => {
+    this.scrolled = true;
+    this.level();
+  };
+
+  private grab(slot: Slot, { isPrimary, button, pointerId: id, clientX: x, clientY: y }: PointerEvent) {
+    if (!isPrimary || button || this.hold || this.still.matches || this.current !== slot) return;
+    this.hold = { slot, id, x, y, yaw: 0, pitch: 0, engaged: false };
+  }
+
+  private move(slot: Slot, event: PointerEvent) {
+    if (!event.buttons) this.release();
+    const { hold } = this;
+    if (hold?.id !== event.pointerId) return this.point(slot, event);
+    const [dx, dy] = [event.clientX - hold.x, event.clientY - hold.y];
+    if (!hold.engaged) {
+      const touch = event.pointerType === 'touch';
+      if (Math.hypot(dx, dy) < (touch ? 7 : 3)) return;
+      if (touch && Math.abs(dy) >= Math.abs(dx)) {
+        this.hold = null;
+        return;
+      }
+      slot.grip.setPointerCapture(hold.id);
+      slot.root.dataset.held = '';
+      this.rate = RATE.held;
+      this.hold = {
+        ...hold, engaged: true, x: event.clientX, y: event.clientY,
+        yaw: unresist(this.yaw.value - this.aim.yaw, REACH.yaw),
+        pitch: unresist(this.pitch.value - this.aim.pitch, REACH.pitch),
+      };
+      return;
+    }
+    const side = slot.root.clientWidth;
+    this.pull = {
+      yaw: resist(hold.yaw - (150 * dx) / side, REACH.yaw),
+      pitch: resist(hold.pitch + (30 * dy) / side, REACH.pitch),
+    };
+    this.wake();
+  }
+
+  private release() {
+    if (!this.hold) return;
+    delete this.hold.slot.root.dataset.held;
+    if (this.hold.engaged) this.rate = RATE.rest;
+    this.hold = null;
+    this.pull = { yaw: 0, pitch: 0 };
+    this.wake();
+  }
+
   private point(slot: Slot, event: PointerEvent) {
     if (event.pointerType === 'touch' || !this.fine.matches || this.still.matches || this.current !== slot) return;
     const box = slot.root.getBoundingClientRect();
@@ -170,14 +265,10 @@ class Director {
     this.wake();
   }
 
-  private eligible(slot: Slot) {
-    return slot.near && (slot.slot === 'practice' || (this.fine.matches && !this.still.matches));
-  }
-
   private choose() {
     let best: { slot: Slot; box: DOMRect; seen: number } | null = null;
     for (const slot of this.slots) {
-      if (!this.eligible(slot)) continue;
+      if (!slot.near) continue;
       const box = slot.root.getBoundingClientRect();
       const seen = Math.min(box.bottom, innerHeight) - Math.max(box.top, 0);
       if (box.width && (!best || seen > best.seen)) best = { slot, box, seen };
@@ -189,7 +280,8 @@ class Director {
     if (slot.selected !== null) return clamp01(slot.selected);
     if (slot.slot === 'hero') return 0;
     const track = slot.track();
-    if (!track || this.still.matches || !pinned(slot.root, track)) {
+    slot.tracked = !!track && !this.still.matches && pinned(slot.root, track);
+    if (!track || !slot.tracked) {
       slot.third = null;
       return POSTER.practice;
     }
@@ -203,10 +295,15 @@ class Director {
     return progress;
   }
 
+  /** How far the hero has been scrolled away, 0 until it has clearly begun to leave. */
+  private leaving(slot: Slot, box: DOMRect) {
+    if (slot.slot !== 'hero' || this.still.matches) return 0;
+    return ease(0.06, 0.95, scrollY / Math.max(1, box.bottom + scrollY));
+  }
+
   private frame = (now: number) => {
     this.frameId = 0;
     const pick = this.choose();
-    if (this.current?.near && !this.eligible(this.current)) this.vacate();
     if (!pick) {
       this.lastFrame = 0;
       return;
@@ -218,70 +315,100 @@ class Director {
     }
 
     const step = this.lastFrame ? now - this.lastFrame : 0;
+    const seconds = Math.min(step || 16, 250) / 1000;
+    const still = this.still.matches;
     const arriving = this.current !== slot;
-    if (arriving) {
-      this.vacate();
-      this.tilt = { yaw: 0, pitch: 0 };
+    if (arriving) this.vacate();
+    if (still) this.release();
+    if (arriving || still) {
       this.aim = { yaw: 0, pitch: 0 };
-    }
-    if (this.still.matches) {
-      slot.tween = null;
-      this.aim = { yaw: 0, pitch: 0 };
-      this.tilt = { yaw: 0, pitch: 0 };
+      this.yaw.set(0);
+      this.pitch.set(0);
     }
 
-    slot.progress = this.goal(slot);
-    if (slot.tween) {
-      const { from } = slot.tween;
-      slot.tween.start ??= now;
-      const t = (now - slot.tween.start) / (450 + 650 * Math.abs(slot.progress - from));
-      if (t < 1) slot.progress = from + (slot.progress - from) * ease(0, 1, t);
-      else slot.tween = null;
+    const leaving = this.leaving(slot, box);
+    if (this.intro !== null) {
+      this.intro += seconds * 1000;
+      if (this.intro > INTRO.ms || leaving || slot.open || this.hold?.engaged) this.intro = null;
     }
+    const intro = this.intro === null ? { spread: 0, yaw: 0 } : INTRO;
 
-    const follow = 1 - Math.exp(-Math.max(step, 8) / 110);
-    let turning = false;
-    for (const axis of ['yaw', 'pitch'] as const) {
-      const gap = this.aim[axis] - this.tilt[axis];
-      if (Math.abs(gap) > 0.01) {
-        this.tilt[axis] += gap * follow;
-        turning = true;
-      } else {
-        this.tilt[axis] = this.aim[axis];
-      }
+    let moving = this.intro !== null;
+    const follow = (spring: Spring, target: number, rate: number) => {
+      if (still) spring.set(target);
+      else if (!arriving && spring.step(target, rate, seconds)) moving = true;
+      return spring.value;
+    };
+
+    const goal = this.goal(slot);
+    if (still || arriving || !slot.gliding) slot.progress.set(goal);
+    else slot.gliding = slot.progress.step(goal, RATE.glide, seconds);
+    moving ||= slot.gliding;
+    const lit = slot.slot === 'practice' && (slot.selected !== null || slot.tracked) ? 1 : 0;
+    if (arriving) slot.light.set(lit);
+
+    const progress = slot.progress.value;
+    const open = follow(slot.spread, slot.open ? 1 : intro.spread, RATE.rest);
+    const spread = open + (1 - open) * 0.42 * leaving;
+    const light = follow(slot.light, lit, RATE.glide);
+    const tilt = {
+      yaw: follow(this.yaw, this.aim.yaw + this.pull.yaw + intro.yaw, this.rate),
+      pitch: follow(this.pitch, this.aim.pitch + this.pull.pitch, this.rate),
+    };
+    if (!moving && !this.hold) this.rate = RATE.hover;
+
+    const cap = this.fine.matches && innerWidth >= 768 ? 2 : 2.5;
+    const hurried = moving || this.scrolled;
+    const ratio = Math.min(devicePixelRatio || 1, cap) * (hurried ? QUALITY[this.quality] : 1);
+    if (this.scrolled && this.quality) {
+      clearTimeout(this.rest);
+      this.rest = window.setTimeout(this.wake, 160);
     }
+    this.scrolled = false;
 
-    const cap = this.fine.matches && innerWidth >= 768 ? 2 : 1.5;
-    const ratio = Math.min(devicePixelRatio || 1, cap) * QUALITY[this.quality];
-    const key = [slot.progress, this.tilt.yaw, this.tilt.pitch, box.width, ratio].join();
-    if (arriving || key !== this.drawn) {
+    const pose = slot.slot === 'hero' ? spreadAt(spread) : poseAt(progress);
+    const key = [progress, spread, light, tilt.yaw, tilt.pitch, box.width, ratio].join();
+    const drawing = arriving || key !== this.drawn;
+    if (drawing) {
       this.drawn = key;
       if (arriving) slot.host.append(this.canvas!);
       this.stage.resize(box.width, ratio);
-      if (!this.stage.draw(poseAt(slot.progress), slot.progress, this.tilt)) {
+      if (!this.stage.draw(pose, progress, tilt, lightAt(progress, light, tilt.yaw))) {
         this.onLost();
         return;
       }
     }
-    if (arriving) this.present(slot);
-    if (this.resting(slot)) slot.root.dataset.live = 'rest';
-    else if (slot.root.dataset.live === 'rest') slot.root.dataset.live = 'cut';
 
-    const moving = turning || slot.tween !== null;
+    const settled = !spread && !light && !tilt.yaw && !tilt.pitch && progress === POSTER[slot.slot];
+    if (arriving) {
+      this.present(slot, settled);
+      const seen = Math.min(box.bottom, innerHeight) - Math.max(box.top, 0);
+      if (slot.slot === 'hero' && !this.introduced) {
+        this.introduced = true;
+        if (settled && !still && !slot.open && seen > box.height * 0.6) {
+          this.intro = 0;
+          this.rate = RATE.rest;
+        }
+      }
+      moving ||= this.intro !== null || slot.open !== (slot.spread.value === 1);
+    }
+    if (settled && !moving && this.posed(slot)) slot.root.dataset.live = 'rest';
+    else if (slot.root.dataset.live === 'rest') slot.root.dataset.live = 'cut';
+    if (drawing) slot.onFrame({ progress, side: box.width, anchors: this.stage.anchors(box.width, pose, tilt) });
+
     if (moving && step) this.pace(step);
     this.lastFrame = moving ? now : 0;
     if (moving) this.wake();
   };
 
-  /** An untouched inline figure keeps its poster, which is sharper than a capped canvas. */
-  private resting(slot: Slot) {
-    return slot.slot === 'practice' && slot.selected === null && !slot.tween && slot.third === null
-      && slot.progress === POSTER.practice;
+  /** At rest the poster shows instead, being sharper than a capped canvas; a mouse always finds the live one. */
+  private posed(slot: Slot) {
+    return slot.slot === 'practice' ? !slot.tracked : this.still.matches || !this.fine.matches;
   }
 
-  private present(slot: Slot) {
+  private present(slot: Slot, settled: boolean) {
     this.current = slot;
-    if (!this.resting(slot)) slot.root.dataset.live = slot.progress === POSTER[slot.slot] ? 'cut' : 'fade';
+    slot.root.dataset.live = settled ? 'cut' : 'fade';
     slot.third = null;
     slot.onLive(true);
     this.goal(slot);
@@ -289,8 +416,10 @@ class Director {
 
   private vacate() {
     if (!this.current) return;
+    this.release();
+    this.intro = null;
     delete this.current.root.dataset.live;
-    this.current.tween = null;
+    this.current.gliding = false;
     this.current = null;
     this.canvas?.remove();
   }
@@ -314,7 +443,8 @@ class Director {
     if (this.loading || this.failed || this.retry) return;
     this.loading = true;
     try {
-      await quiet(slot.root);
+      const pressed = new Promise<void>((done) => (this.rush = done));
+      if (!slot.open && slot.selected === null) await Promise.race([quiet(slot.root), pressed]);
       if (this.closed) return;
       const { createStage } = await import('./Scene');
       if (this.closed) return;
@@ -370,6 +500,7 @@ export function mountFigure(options: SlotOptions) {
   const slot = owner.add(options);
   return {
     select: slot.select,
+    open: slot.open,
     unmount() {
       if (slot.remove() > 0) return;
       owner.close();
