@@ -14,7 +14,7 @@ const art = (crop: keyof typeof crops, type: string) => ({
   sizes: crops[crop].sizes,
 });
 
-export function Hero() {
+export function Hero({ hasWork }: { hasWork: boolean }) {
   const root = useRef<HTMLElement>(null);
   useLive(root);
 
@@ -31,11 +31,11 @@ export function Hero() {
         </h1>
         <p className="profession">{profession}</p>
         <p className="hero-links">
-          <a className="text-link" href="#practice">
+          <a className="text-link" href="#languages">
             How I work
           </a>
-          <a className="text-link quiet" href={links.github}>
-            GitHub
+          <a className="text-link quiet" href={hasWork ? '#work' : links.github}>
+            {hasWork ? 'Work' : 'GitHub'}
           </a>
         </p>
       </div>

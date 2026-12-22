@@ -40,7 +40,7 @@ export const practice = [
 
 export const machine = {
   title: 'Four languages, the same twelve bytes.',
-  text: 'I write mostly in C++, Swift, Objective-C and C. This function looks different in each of them. Compiled for iPhone, all four become this.',
+  text: 'One function, written four ways. Compiled for iPhone, all four become this.',
 };
 
 export const reading = {

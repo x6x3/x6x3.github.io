@@ -35,6 +35,7 @@
 .tongues-head p {
   max-width: 34em;
   margin-top: 24px;
+  text-wrap: balance;
 }
 
 .sources {

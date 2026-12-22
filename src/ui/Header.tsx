@@ -9,7 +9,7 @@ import { useWave } from './useWave';
 
 const sections = [
   { id: 'about', label: 'About', covers: ['about'] },
-  { id: 'practice', label: 'How I work', covers: ['languages', 'practice'] },
+  { id: 'languages', label: 'How I work', covers: ['languages', 'practice'] },
   { id: 'work', label: 'Work', covers: ['work'] },
 ];
 const order = sections.flatMap(({ covers }) => covers);

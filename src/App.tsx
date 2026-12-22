@@ -23,7 +23,7 @@ export function App({ items = releases }: { items?: Release[] }) {
       <Header hasWork={hasWork} />
       <div className="page">
         <main id="main" tabIndex={-1}>
-          <Hero />
+          <Hero hasWork={hasWork} />
           <About />
           <Languages />
           <Reading />

@@ -66,19 +66,27 @@ test('Tab follows reading order and Shift+Tab returns', async ({ page }) => {
   }
 });
 
+test('the opening leads to the work', async ({ page }) => {
+  await page.goto('/');
+  await settle(page);
+  await page.locator('.hero a[href="#work"]').click();
+  await expect(page).toHaveURL(/#work$/);
+  await expect(page.locator('#work h2')).toBeInViewport();
+});
+
 test('anchors keep the address and history', async ({ page }) => {
   await page.goto('/');
   await settle(page);
-  const link = page.locator('.hero a[href="#practice"]');
+  const link = page.locator('.hero a[href="#languages"]');
   await link.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#practice$/);
-  await expect(page.locator('#practice h2')).toBeInViewport();
+  await expect(page).toHaveURL(/#languages$/);
+  await expect(page.locator('#languages h2')).toBeInViewport();
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
   await page.goForward();
-  await expect(page.locator('#practice h2')).toBeInViewport();
+  await expect(page.locator('#languages h2')).toBeInViewport();
 });
 
 for (const width of [390, 1440]) {
