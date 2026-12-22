@@ -5,18 +5,6 @@
     transition: none !important;
     animation: none !important;
   }
-
-  [data-pressed] .press {
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass {
-    background: var(--graphite);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 @media (prefers-contrast: more) {
@@ -25,55 +13,34 @@
     --dim: #c9ccd1;
   }
 
-  .glass {
-    background: var(--graphite);
-    outline: 1px solid var(--dim);
-  }
-
   [data-ahead][data-ahead] {
     opacity: 1;
   }
 }
 
 @media (forced-colors: active) {
-  html,
-  .site-header::before,
-  .practice-art::before {
+  html {
     background: Canvas;
-  }
-
-  .glass {
-    border: 1px solid ButtonText;
-    background: Canvas;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .glass-light {
-    display: none;
-  }
-
-  .glide {
-    display: none;
   }
 
   [data-ahead][data-ahead] {
     opacity: 1;
   }
 
-  .site-nav a,
-  a.glass-action {
-    color: LinkText;
-  }
-
-  .leader {
+  .lead-byte,
+  .lead-letter,
+  .runner,
+  .trail g {
+    color: CanvasText;
     stroke: CanvasText;
   }
 
-  .glass-group :is([aria-pressed='true'], [aria-current]) .press {
-    forced-color-adjust: none;
-    color: HighlightText;
-    background: Highlight;
+  .app-icon {
+    fill: Canvas;
+  }
+
+  .app-icon rect {
+    fill: CanvasText;
   }
 
   :focus-visible {
@@ -104,57 +71,83 @@
   .skip-link,
   .site-nav,
   .field,
+  .gather,
+  .wiper,
   .hero-art,
-  .practice-art {
-    display: none;
+  .lead-bytes,
+  .watch,
+  .chip,
+  .sitter {
+    display: none !important;
   }
 
-  .site-header,
-  .about h2 {
+  .site-header {
     position: static;
+  }
+
+  .about h2 {
+    opacity: 1 !important;
   }
 
   .site-header[data-away] .site-bar {
     transform: none;
   }
 
-  .site-header::before {
-    content: none;
-  }
-
-  .site-bar,
-  .practice {
+  .site-bar {
     padding-block: 0;
   }
 
   .hero,
-  .about,
-  .practice-grid {
+  .about {
     display: block;
     min-height: 0;
     padding-block: 24px 0;
   }
 
-  .steps {
-    display: block;
-    padding: 0;
-  }
-
-  .step {
-    min-height: 0;
-  }
-
-  .step,
   .prose p,
-  .languages {
+  .platforms {
     margin-top: 16px;
     break-inside: avoid;
   }
 
-  [data-rise],
-  [data-settle],
-  [data-ahead],
-  .line {
+  .stage[data-live],
+  .stage[data-live] .scene {
+    position: static;
+    display: block;
+    height: auto;
+  }
+
+  .stage[data-live] .frame {
+    display: contents;
+  }
+
+  .frame picture {
+    position: static !important;
+    width: 60% !important;
+    height: auto !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .frame img {
+    height: auto !important;
+    margin-top: 16px;
+    transform: none !important;
+  }
+
+  .views li {
+    opacity: 1 !important;
+  }
+
+  .app-icon rect {
+    fill: #17181a;
+  }
+
+  .app-icon {
+    fill: #fff;
+  }
+
+  [data-ahead] {
     opacity: 1 !important;
     transform: none !important;
   }
@@ -167,16 +160,5 @@
 
   .closing a[href='#main'] {
     display: none;
-  }
-
-  .glass {
-    background: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: none;
-  }
-
-  .glass-label {
-    padding-inline: 0;
   }
 }

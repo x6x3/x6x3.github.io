@@ -1,10 +1,17 @@
-import { BOXES, createContours, type Contours } from './contours';
+import { native } from '../glass/lens';
+import { STROKE } from '../mark/geometry';
+import { BOXES, createContours, EDGE, type Contours } from './contours';
 import { measure, type Page } from './measure';
 
 const DRIFT = 3400;
-const ARRIVAL = 1800;
 const QUALITY = [1, 0.75, 0.55];
-const STRATUM = 400 / 26;
+const PITCH = 16;
+/** Pixels per unit of the mark while only the ground around it is in view. */
+const CLOSE = 7.5;
+/** Height of the mark in its own units, and how far down it the window looks first and last. */
+const TALL = 250;
+const FROM = 350;
+const TO = 129;
 const STILL_PIXELS = 6e6;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -18,12 +25,13 @@ export function mountLayer(root: HTMLElement, still: boolean) {
   let frameId = 0;
   let retry = 0;
   let recovered = false;
+  let shown = false;
+  let ready = false;
 
   let last = 0;
-  let born = 0;
   let stirred = 0;
   let phase = 0;
-  let focus = NaN;
+  let scroll = NaN;
   let quality = 0;
   let slow = 0;
   let width = 0;
@@ -42,10 +50,11 @@ export function mountLayer(root: HTMLElement, still: boolean) {
     contours!.resize(w, h, next);
   }
 
-  function place(top: number) {
+  /** Returns whether any line falls inside the window. */
+  function place(top: number, eased: number) {
     const u = contours!.uniforms;
     const view = still ? innerHeight : height;
-    const end = page.height - top;
+    const { about, code, work, figure, hero } = page;
 
     let count = 0;
     for (const box of page.boxes) {
@@ -54,31 +63,34 @@ export function mountLayer(root: HTMLElement, still: boolean) {
       u.uBox.value[count++].set(x, y, w, h);
     }
     u.uCount.value = count;
+    u.uView.value = view;
+    u.uRooms.value.set(about - top, code - top, work - top);
+    u.uEnter.value = still ? 1 : clamp01((1.6 * eased) / hero);
 
-    const { hero, about, practice } = page;
-    u.uHero.value.set(hero.x, hero.y - top, hero.r);
-    u.uMarks.value.set(about - top - 0.04 * view, practice.top - top + 0.12 * view, end - 0.68 * view);
-    u.uBand.value.set(0.3, 0.3, 0.14).multiplyScalar(view);
-    u.uSpread.value = still ? 1 : 0.6;
-
-    const travel = still ? 0 : 0.35;
-    const anchor = about - 0.5 * view;
-    const shift = still ? -about : travel * (top - anchor) - 0.5 * view;
-    u.uShift.value = shift;
-
-    const narrow = width < 768 && width < view;
-    const radius = narrow ? 0.54 * width : Math.min(0.35 * view, 320);
-    const turns = Math.min(30, Math.max(14, Math.round(radius / 9)));
-    const rest = still ? 0 : travel * (page.height - view - anchor);
-    u.uTurns.value = turns;
-    u.uClose.value.set(
-      (narrow ? 0.5 : 0.69) * width, narrow ? page.foot - top : end - 0.33 * view, radius, Math.round(rest / STRATUM - turns / 2),
-    );
-
-    const run = clamp01((top + 0.5 * view - practice.top) / practice.height) - 0.5;
-    if (still) u.uEdges.value.set(practice.top + 0.3 * practice.height, practice.top + 0.65 * practice.height);
-    else u.uEdges.value.set((0.36 - 0.12 * run) * height, (0.7 - 0.24 * run) * height);
-    u.uParts.value.copy(u.uEdges.value).addScalar(shift).divideScalar(STRATUM);
+    const small = figure.size / TALL;
+    const pitch = ((STROKE / 2) * small) / (EDGE - 0.5);
+    const last = page.height - view;
+    const near = 0.35 * (about - eased) + 0.5 * view;
+    const far = (p: number) => {
+      const t = p * p * (3 - 2 * p);
+      const scale = CLOSE * (small / CLOSE) ** t;
+      const left = (scale - small) / (CLOSE - small);
+      return {
+        at: [width * 0.5 + (figure.x - width * 0.5) * t, near + (figure.y - top - near) * t, scale, TO + (FROM - TO) * left] as const,
+        pitch: PITCH + (pitch - PITCH) * t,
+        t,
+      };
+    };
+    const end = far(still ? 1 : clamp01((eased - last) / (0.9 * view) + 1));
+    const start = still ? far(0) : end;
+    if (still) start.at = [width * 0.5, about + 0.5 * view, CLOSE, FROM];
+    u.uNear.value.set(...start.at);
+    u.uEnd.value.set(...end.at);
+    u.uPitch.value.set(start.pitch, end.pitch);
+    u.uSway.value.set(1 - start.t, 1 - end.t);
+    u.uGather.value.set(start.t ** 2, end.t ** 2);
+    u.uSplit.value = work - top;
+    return still || (top + height > about - 0.1 * view && top < code && eased > 0) || top + height > work;
   }
 
   function pace(step: number) {
@@ -100,44 +112,41 @@ export function mountLayer(root: HTMLElement, still: boolean) {
 
     const top = still ? 0 : scrollY;
     const u = contours.uniforms;
-    place(top);
-
     let moving = false;
-    if (still) {
-      u.uFocus.value = 0;
-    } else {
-      born ||= now;
+    if (!still) {
       stirred ||= now;
       const follow = 1 - Math.exp(-step / 130);
       const energy = clamp01(1 - (now - stirred) / DRIFT);
       phase += (step / 1000) * energy * energy;
       moving = energy > 0;
 
-      const middle = top + height / 2;
-      focus = Math.abs(middle - focus) > 0.5 ? focus + (middle - focus) * follow : middle;
-      moving ||= focus !== middle;
+      scroll = Math.abs(top - scroll) > 0.5 ? scroll + (top - scroll) * follow : top;
+      moving ||= scroll !== top;
 
       const hold = clamp01(1 - (now - pointer.at) / 1600);
       press.x += (pointer.x - press.x) * follow;
       press.y += (pointer.y - press.y) * follow;
       press.force += (hold * hold - press.force) * follow;
-
-      const arrival = clamp01((now - born) / ARRIVAL);
-      u.uReveal.value = 1 - (1 - arrival) ** 3;
       u.uTime.value = phase;
-      u.uFocus.value = focus - top;
       u.uPress.value.set(press.x, press.y, 0.5 * press.force);
     }
 
-    contours.draw();
-    root.dataset.drawn = '';
+    const present = place(top, still ? 0 : scroll);
+    if (present || shown) {
+      contours.draw();
+      canvas.dispatchEvent(new Event('drawn'));
+      root.dataset.drawn = '';
+    }
+    shown = present;
+    if (!present) scroll = top;
+    moving &&= present;
     if (moving) pace(step);
     last = moving ? now : 0;
     if (moving) wake();
   }
 
   function wake() {
-    if (!frameId && contours && !document.hidden) frameId = requestAnimationFrame(frame);
+    if (!frameId && ready && !document.hidden) frameId = requestAnimationFrame(frame);
   }
   const stir = () => {
     if (!frameId) stale = true;
@@ -166,12 +175,18 @@ export function mountLayer(root: HTMLElement, still: boolean) {
 
   function open() {
     canvas = document.createElement('canvas');
-    contours = createContours(canvas);
+    contours = createContours(canvas, !native());
     if (!contours) return;
     width = 0;
     canvas.addEventListener('webglcontextlost', lost);
     root.append(canvas);
-    remeasure();
+    const mine = contours;
+    const begin = () => {
+      if (contours !== mine) return;
+      ready = shown = true;
+      remeasure();
+    };
+    mine.ready().then(begin, begin);
   }
   function shut() {
     cancelAnimationFrame(frameId);
@@ -181,6 +196,7 @@ export function mountLayer(root: HTMLElement, still: boolean) {
     canvas.remove();
     contours?.dispose();
     contours = null;
+    ready = false;
   }
   function lost() {
     shut();

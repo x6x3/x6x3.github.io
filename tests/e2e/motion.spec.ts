@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import sharp from 'sharp';
 
 declare global { interface Window { frames_: number } }
 
@@ -13,32 +12,9 @@ async function ready(page: Page, path = '/') {
 }
 
 for (const [width, height] of sizes) {
-  test(`no page text shows behind the navigation at ${width}x${height}`, async ({ page }) => {
-    test.setTimeout(60_000);
-    await page.setViewportSize({ width, height });
-    await ready(page);
-    await page.addStyleTag({ content: '.site-nav, .home { visibility: hidden !important }' });
-    const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-    const stops = Array.from({ length: 25 }, (_, i) => Math.round(end * i / 24));
-    const bright: string[] = [];
-    for (const [way, list] of [['down', stops], ['up', stops.toReversed()]] as const) {
-      for (const y of list) {
-        await jump(page, y);
-        await page.waitForTimeout(way === 'up' ? 260 : 60);
-        const nav = await page.locator('.site-nav').boundingBox();
-        if (!nav || nav.y + nav.height <= 1) continue;
-        const top = Math.max(0, nav.y);
-        const shot = await page.screenshot({ clip: { x: nav.x, y: top, width: nav.width, height: nav.y + nav.height - top } });
-        const { channels } = await sharp(shot).greyscale().stats();
-        if (channels[0].max > 95) bright.push(`${way} ${y}: ${channels[0].max}`);
-      }
-    }
-    expect(bright).toEqual([]);
-  });
-
   test(`links land clear of the navigation at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const id of ['about', 'practice']) {
+    for (const id of ['about', 'practice', 'work']) {
       await page.goto('about:blank');
       await ready(page, `/#${id}`);
       const gap = await page.evaluate(id => {
@@ -58,7 +34,7 @@ test('the navigation marks the section being read', async ({ page }) => {
   await ready(page);
   const current = page.locator('.site-nav [aria-current]');
   await expect(current).toHaveCount(0);
-  for (const id of ['about', 'practice']) {
+  for (const id of ['about', 'practice', 'work']) {
     await page.locator(`.site-nav a[href="#${id}"]`).click();
     await expect(page.locator(`.site-nav a[href="#${id}"]`)).toHaveAttribute('aria-current', /.+/);
     await expect(current).toHaveCount(1);
@@ -73,51 +49,11 @@ test('keyboard focus brings the navigation back', async ({ page }) => {
   await expect(page.locator('.site-nav a').first()).toBeInViewport({ ratio: 1 });
 });
 
-test('the hero button opens and closes the plates', async ({ page }) => {
-  await ready(page);
-  const button = page.locator('.hero button');
-  await expect(button).toHaveCount(1);
-  await page.waitForTimeout(4500);
-  const figure = page.locator('.figure[data-slot=hero]');
-  const closed = await figure.screenshot();
-  await button.focus();
-  await page.keyboard.press('Space');
-  await expect(button).toHaveText(/close/i);
-  await page.waitForTimeout(4500);
-  const open = await figure.screenshot();
-  const change = async (a: Buffer, b: Buffer) => {
-    const [x, y] = await Promise.all([a, b].map(i => sharp(i).resize(120, 120, { fit: 'fill' }).greyscale().raw().toBuffer()));
-    return x.reduce((sum, v, i) => sum + Math.abs(v - y[i]), 0) / x.length;
-  };
-  const opened = await change(closed, open);
-  expect(opened).toBeGreaterThan(4);
-  await page.keyboard.press('Space');
-  await expect(button).toHaveText(/open/i);
-  await page.waitForTimeout(4500);
-  expect(await change(closed, await figure.screenshot())).toBeLessThan(opened / 6);
-});
-
-test('dragging turns the plates and leaves the page where it was', async ({ page }) => {
-  await ready(page);
-  await page.waitForTimeout(4000);
-  const figure = page.locator('.figure[data-slot=hero]');
-  const box = (await figure.boundingBox())!;
-  const before = await figure.screenshot();
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.5, { steps: 12 });
-  await page.waitForTimeout(200);
-  expect((await figure.screenshot()).equals(before)).toBe(false);
-  await page.mouse.up();
-  expect(await page.evaluate(() => scrollY)).toBe(0);
-  expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
-});
-
-test('a vertical swipe over the plates scrolls the page', async ({ browser, baseURL }) => {
+test('a vertical swipe over the figure scrolls the page', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   await ready(page);
-  const box = (await page.locator('.figure[data-slot=hero]').boundingBox())!;
+  const box = (await page.locator('.hero-art').boundingBox())!;
   const touch = await context.newCDPSession(page);
   const x = box.x + box.width / 2;
   let y = Math.min(780, box.y + box.height / 2);
@@ -161,27 +97,112 @@ test('text stays visible when no script loads', async ({ page }) => {
   expect(hidden).toEqual([]);
 });
 
-test('every part is readable after scrolling through', async ({ page }) => {
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`every text comes fully into view on the way down at ${width}x${height}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width, height });
+    await ready(page);
+    const end = await page.evaluate(() => {
+      const items = [...document.querySelectorAll('main :is(h1, h2, h3, p), .site-footer a')].filter(el => !el.closest('[aria-hidden=true], .sr, #about-heading'));
+      const best = new Map(items.map(el => [el, 0]));
+      Object.assign(window, { look: () => {
+        for (const el of items) {
+          const r = el.getBoundingClientRect();
+          if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth + 0.5) continue;
+          let o = 1;
+          for (let e: Element | null = el; e; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+          best.set(el, Math.max(best.get(el)!, o));
+        }
+        return items.filter(el => best.get(el)! < 0.95).map(el => `${el.textContent!.slice(0, 40)}: ${best.get(el)!.toFixed(2)}`);
+      } });
+      return document.documentElement.scrollHeight - innerHeight;
+    });
+    let faint: string[] = [];
+    for (let y = 0; y <= end + height * 0.12; y += height * 0.12) {
+      await jump(page, y);
+      await page.waitForTimeout(110);
+      faint = await page.evaluate(() => (window as unknown as { look: () => string[] }).look());
+    }
+    expect(faint).toEqual([]);
+  });
+}
+
+test('the heading resolves from its bytes and goes back', async ({ page }) => {
   await ready(page);
-  const end = await page.evaluate(() => document.documentElement.scrollHeight);
-  for (let y = 0; y <= end; y += 200) { await jump(page, y); await page.waitForTimeout(60); }
-  await page.waitForTimeout(1500);
-  const faint = await page.locator('main :is(h1, h2, h3, p), .site-footer a').evaluateAll(els => els.filter(el => {
-    for (let e: Element | null = el; e; e = e.parentElement) if (+getComputedStyle(e).opacity < 0.99) return true;
-    return false;
-  }).map(el => el.textContent));
-  expect(faint).toEqual([]);
+  const heading = page.locator('#about-heading');
+  const top = await heading.evaluate(el => el.getBoundingClientRect().top + scrollY);
+  await jump(page, top - 900 * 0.86);
+  await expect(page.locator('.lead-bytes')).toBeVisible();
+  await expect(heading).toHaveCSS('opacity', '0');
+  await jump(page, top - 900 * 0.3);
+  await expect(page.locator('.lead-bytes')).toBeHidden();
+  await expect(heading).toHaveCSS('opacity', '1');
+  await jump(page, top - 900 * 0.86);
+  await expect(page.locator('.lead-bytes')).toBeVisible();
 });
 
-test('reduced motion opens the plates at once', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('the navigation leaves on the way down and returns on the way up', async ({ page }) => {
   await ready(page);
-  const button = page.locator('.hero button');
-  await button.click();
-  await expect(button).toHaveText(/close/i);
+  await page.mouse.move(700, 400);
+  for (let i = 0; i < 10; i++) { await page.mouse.wheel(0, 90); await page.waitForTimeout(30); }
+  await expect.poll(async () => (await page.locator('.site-nav').boundingBox())!.y).toBeLessThan(-20);
+  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, -60); await page.waitForTimeout(30); }
+  await expect(page.locator('.site-nav')).toBeInViewport({ ratio: 1 });
+});
+
+test('the hero comes alive and survives a lost graphics context', async ({ page }) => {
+  await ready(page);
+  const canvas = page.locator('.hero canvas');
+  const lose = () => canvas.evaluate((el: HTMLCanvasElement) => el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+  await expect(canvas).toHaveCount(1);
   await page.waitForTimeout(1500);
-  const figure = page.locator('.figure[data-slot=hero]');
-  const first = await figure.screenshot();
-  await page.waitForTimeout(500);
-  expect((await figure.screenshot()).equals(first)).toBe(true);
+  await lose();
+  await expect(page.locator('.hero picture img')).toBeVisible();
+  await expect(canvas).toHaveCount(1);
+  await page.waitForTimeout(2500);
+  await lose();
+  await page.waitForTimeout(2500);
+  await expect(page.locator('.hero picture img')).toBeVisible();
+});
+
+test('one byte in 256 gets through, by keyboard and by click', async ({ page }) => {
+  await ready(page, '/#practice');
+  const grid = page.getByRole('grid', { name: /256/ });
+  await grid.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(800);
+  const cells = grid.getByRole('gridcell');
+  await expect(cells).toHaveCount(256);
+  const section = page.locator('#practice');
+  await cells.nth(0x62).click();
+  await expect(section).toContainText('0x62 is not 0x63');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(section).toContainText('The answer is 1.');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(section).toContainText('0x73 is not 0x63');
+});
+
+test('Wipey leads to its page and its source', async ({ page }) => {
+  await ready(page, '/#work');
+  const work = page.locator('#work');
+  await expect(work.getByRole('heading', { name: 'Wipey' })).toBeVisible();
+  for (const url of ['https://x6x3.github.io/Wipey/', 'https://github.com/x6x3/Wipey']) await expect(work.locator(`a[href="${url}"]`)).toHaveCount(1);
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise(r => setTimeout(r, 40)); } });
+  const broken = await work.locator('img').evaluateAll(els => els.filter(el => !(el as HTMLImageElement).naturalWidth).length);
+  expect(broken).toBe(0);
+});
+
+test('the page still reads when the heavy scripts fail', async ({ page, request }) => {
+  const html = await (await request.get('/')).text();
+  await page.route(/\.js(\?|$)/, route => (html.includes(new URL(route.request().url()).pathname) ? route.continue() : route.abort()));
+  await ready(page);
+  await expect(page.locator('.hero picture img')).toBeVisible();
+  const end = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y <= end; y += 400) { await jump(page, y); await page.waitForTimeout(40); }
+  const hidden = await page.locator('main :is(h1, h2, h3, p), .site-footer a').evaluateAll(els => els.filter(el => {
+    for (let e: Element | null = el; e; e = e.parentElement) if (+getComputedStyle(e).opacity < 0.5) return true;
+    return false;
+  }).map(el => el.textContent));
+  expect(hidden).toEqual([]);
 });

@@ -1,6 +1,4 @@
-const MARKED = '[data-calm]';
-const FALLBACK = '.hero-copy, .about h2, .prose, .practice h2, .step, .site-footer a';
-const ALWAYS = '.home, figcaption, .practice-art .figure';
+const CALM = '[data-calm]';
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 
@@ -9,11 +7,13 @@ type Box = { x: number; y: number; w: number; h: number };
 
 export type Page = ReturnType<typeof measure>;
 
+/** The space the text of `el` takes. Labels on glass need none: the glass dims and bends what passes behind them. */
 function words(el: Element): Rect | null {
   const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   const range = document.createRange();
   const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   while (text.nextNode()) {
+    if (text.currentNode.parentElement!.closest('.glass')) continue;
     range.selectNodeContents(text.currentNode);
     for (const r of range.getClientRects()) {
       if (r.width < 2) continue;
@@ -24,12 +24,6 @@ function words(el: Element): Rect | null {
     }
   }
   return box.right > box.left ? box : null;
-}
-
-/** The plates fill the middle of their square, so only that part needs room. */
-function plates(el: Element): Rect {
-  const { left, top, width, height } = el.getBoundingClientRect();
-  return { left: left + 0.2 * width, right: left + 0.8 * width, top: top + 0.24 * height, bottom: top + 0.76 * height };
 }
 
 function holder(el: Element | null): Element | null {
@@ -43,13 +37,12 @@ function holder(el: Element | null): Element | null {
 export function measure(still: boolean) {
   const top = scrollY;
   const find = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
-  const marked = document.querySelector(MARKED) ? MARKED : FALLBACK;
-  const all = [...document.querySelectorAll(`${marked}, ${ALWAYS}`)];
+  const all = [...document.querySelectorAll(CALM)];
 
   const boxes: { at: (scroll: number) => Box }[] = [];
   for (const el of all) {
     if (all.some((other) => other !== el && other.contains(el))) continue;
-    const rect = el.matches('.figure') ? plates(el) : words(el);
+    const rect = words(el);
     if (!rect) continue;
     const box = {
       x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2,
@@ -70,20 +63,25 @@ export function measure(still: boolean) {
     }
   }
 
-  const figure = find('.hero-art .figure');
-  const about = find('#about');
-  const practice = find('#practice');
   const height = document.body.getBoundingClientRect().height;
-  const footer = document.querySelector('.site-footer');
-  const foot = footer && words(footer);
+  const start = (selector: string) => {
+    const box = find(selector);
+    return box && box.top + top;
+  };
+  const foot = start('.site-footer') ?? height;
+  const work = start('#work') ?? foot;
+  const about = start('#about') ?? innerHeight;
+  const slot = find('[data-gather]');
   return {
     boxes,
     height,
-    foot: foot ? (foot.top + foot.bottom) / 2 + top : height,
-    hero: figure
-      ? { x: figure.left + figure.width / 2, y: figure.top + figure.height / 2 + top, r: figure.width * 0.345 }
-      : { x: innerWidth * 0.7, y: innerHeight / 2, r: 200 },
-    about: (about?.top ?? innerHeight) + top,
-    practice: { top: (practice?.top ?? height) + top, height: practice?.height || innerHeight },
+    hero: find('.hero')?.height ?? innerHeight,
+    about,
+    code: start('#languages') ?? start('#practice') ?? work,
+    work,
+    /** Where the lines gather into the figure at the end of the page. */
+    figure: slot?.height
+      ? { x: slot.left + slot.width / 2, y: slot.top + slot.height / 2 + top, size: Math.min(slot.height, slot.width * 1.3) }
+      : { x: innerWidth * (innerWidth < 768 ? 0.5 : 0.3), y: height - 0.38 * innerHeight, size: Math.min(0.62 * innerHeight, 0.9 * innerWidth) },
   };
 }

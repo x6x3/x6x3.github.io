@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 
 const dist = path.join(import.meta.dirname, '../dist');
 const site = 'https://x6x3.github.io';
-const allowed = new Set([`${site}/`, 'https://github.com/x6x3']);
+const allowed = new Set([`${site}/`, 'https://github.com/x6x3', 'https://github.com/x6x3/Wipey', `${site}/Wipey/`]);
 
 const errors = [];
 const expect = (ok, message) => { if (!ok) errors.push(message); };
@@ -45,6 +45,7 @@ for (const page of pages) {
     const href = attr(tag, 'href');
     if (!href) { errors.push(`${page}: link without href`); continue; }
     const url = new URL(href, `${site}/${page === 'index.html' ? '' : page}`);
+    if (allowed.has(url.href) && url.pathname !== '/') continue;
     if (url.origin !== site) expect(allowed.has(url.href), `${page}: unexpected link ${href}`);
     else if (url.hash && url.pathname === (page === 'index.html' ? '/' : `/${page}`)) expect(ids.includes(url.hash.slice(1)), `${page}: nothing matches ${href}`);
     else checkAsset(page, href);

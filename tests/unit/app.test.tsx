@@ -28,7 +28,7 @@ describe('App', () => {
 
   it('keeps similar entries apart', () => {
     const html = renderToString(<App items={[entry('sample', 'Sample'), entry('sample-2', 'Sample')]} />);
-    expect(html.match(/<details/g)).toHaveLength(2);
+    expect(html.match(/<article/g)).toHaveLength(2);
     expect(new Set(ids(html)).size).toBe(ids(html).length);
   });
 });

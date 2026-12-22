@@ -20,35 +20,9 @@
   pointer-events: none;
 }
 
-.site-header::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: calc(var(--bar) + var(--fade));
-  background: linear-gradient(
-    var(--page) calc(var(--bar) + 10px),
-    rgb(9 10 11 / 0.74) calc(var(--bar) + var(--fade) * 0.45),
-    rgb(9 10 11 / 0.26) calc(var(--bar) + var(--fade) * 0.72),
-    rgb(9 10 11 / 0)
-  );
-  content: '';
-  opacity: var(--veil, 1);
-}
-
-/* The bar leaves before its ground lifts, and the ground returns before the bar. */
 .site-header[data-away] .site-bar {
   transform: translateY(calc(-1 * var(--bar) - 8px));
-  transition: transform 260ms 100ms var(--arrive);
-}
-
-.site-header[data-away]::before {
-  opacity: 0;
-  transition: opacity 240ms 420ms ease-out;
-}
-
-.site-header[data-back]:not([data-away])::before {
-  transition: opacity 100ms ease-out;
+  transition: transform 260ms var(--arrive);
 }
 
 .site-bar {
@@ -57,31 +31,76 @@
   align-items: center;
   justify-content: space-between;
   padding-top: calc(var(--bar) - 52px);
-  transition: transform 480ms 120ms var(--arrive);
+  transition: transform 480ms var(--arrive);
 }
 
 .site-bar > * {
   pointer-events: auto;
 }
 
-.home {
-  display: inline-flex;
+/* The figure is the 0x: as tall as two digits, standing on their line. */
+.site-bar .glass-label {
+  flex-wrap: nowrap;
   align-items: center;
-  min-width: 44px;
-  min-height: 52px;
-  font: 500 min(1rem, 5vw) / 1 var(--mono);
-  text-decoration: none;
+  gap: 1px;
+  height: 52px;
+  padding: 0 18px 0 12px;
+  font: 500 1.0625rem/1 var(--mono);
 }
 
-/* The first screen ends on whole lines of the next heading. */
+.site-bar .glass-label svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-top: -6px;
+  overflow: visible;
+}
+
+.site-bar .glass-label span {
+  margin-top: 7px;
+}
+
+@media (max-width: 599.98px) {
+  .site-bar .glass-label {
+    justify-content: center;
+    width: 52px;
+    padding: 0;
+  }
+
+  .site-bar .glass-label svg {
+    margin-top: 0;
+  }
+
+  .site-bar .glass-label span {
+    display: none;
+  }
+}
+
+@media (max-width: 419.98px) {
+  .site-header .site-nav .press {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 389.98px) {
+  .site-nav .wide {
+    display: none;
+  }
+
+  .site-header .site-nav .press {
+    padding-inline: min(12px, 3vw);
+  }
+}
+
+/* The next heading starts below the first screen, where its bytes can be seen arriving. */
 .hero {
-  --lines: 3;
-  --lead: 48px;
+  --lines: 0;
+  --lead: 0px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: space-between;
   gap: 24px;
-  min-height: calc(var(--screen) - var(--lead) - var(--lines) * 1.08 * var(--h2) - 8px);
+  min-height: calc(var(--screen) - var(--lead) - var(--lines) * 1.08 * var(--h2));
   padding-top: calc(var(--bar) + 32px);
 }
 
@@ -105,11 +124,6 @@
 
 .hero-links {
   animation: appear 500ms 240ms ease-out both;
-}
-
-.line-mask {
-  padding-bottom: 0.14em;
-  margin-bottom: -0.14em;
 }
 
 @keyframes rise {
@@ -147,376 +161,224 @@
   margin-top: 16px;
 }
 
-.hero-art {
-  width: 100%;
-  max-width: min(440px, var(--screen) * 0.44);
-  margin-inline: auto;
-}
-
-.hero-art .figure {
-  width: 112%;
-  margin: -15% -6% -4%;
-}
-
-.layers {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  min-height: 44px;
-}
-
-.layers button {
-  animation: appear 400ms ease-out both;
-}
 
 .about {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
-  padding-block: 48px var(--section);
-  scroll-margin-top: -48px;
+  padding-block: 40px var(--section);
+  scroll-margin-top: -40px;
+}
+
+.lead {
+  position: relative;
+}
+
+.about h2,
+.lead-bytes {
+  font-size: var(--statement);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
 }
 
 .about h2 {
-  max-width: 15ch;
+  max-width: 14.2em;
+}
+
+.lead-bytes {
+  position: absolute;
+  inset: 0;
+  color: var(--heading);
+  font-weight: 540;
+  pointer-events: none;
+}
+
+.lead-bytes span {
+  position: absolute;
+  white-space: pre;
+}
+
+.lead-byte {
+  top: 0;
+  left: 0;
+  color: var(--dim);
+  font: 400 var(--byte) / 1 var(--mono);
+  letter-spacing: 0;
+}
+
+.lead-letter {
+  transform-origin: 50% 60%;
 }
 
 .prose {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5em;
-  max-width: 34em;
+  margin-top: clamp(40px, 9vh, 88px);
   font-size: clamp(1.125rem, 1.02rem + 0.42vw, 1.375rem);
   line-height: 1.58;
 }
 
-.languages {
-  max-width: 34ch;
+.prose p {
+  max-width: 34em;
+  transition: opacity 480ms var(--arrive);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .prose [data-ahead],
+  .views [data-ahead] {
+    opacity: 0.66;
+  }
+}
+
+/* On one column the figure runs in from the edge of the window, right under the question. */
+.watch {
+  display: block;
+  grid-row: 2;
+  width: calc(100% + var(--margin));
+  height: max(116px, 30vw);
+  margin-left: calc(-1 * var(--margin));
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trail g {
+  stroke: #7c8088;
+  stroke-width: 5;
+}
+
+.runner {
+  stroke: var(--heading);
+  stroke-width: 24;
+}
+
+.platforms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  max-width: 34rem;
+  margin-top: 40px;
   color: var(--dim);
   font-size: 1rem;
   line-height: 1.5;
 }
 
-.prose p,
-.step {
-  transition: opacity 480ms var(--arrive);
+.icon {
+  flex: none;
+  width: 1.375em;
+  height: 1.375em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-ahead] {
-    opacity: 0.72;
-  }
+.icons {
+  display: flex;
+  gap: 14px;
 }
 
-/* One pin for the figure, one reading line for the steps beside or below it. */
-.practice {
-  --art: clamp(176px, 34vh, 380px);
-  --pin: calc(var(--bar) + 8px);
-  --read: calc((var(--pin) + var(--art) + 48px + var(--screen)) / 2);
-}
-
-.practice-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto calc(var(--art) + 56px) auto;
-}
-
-.practice-grid h2 {
-  position: relative;
-  z-index: 2;
-  padding-bottom: 16px;
-}
-
-.practice-art {
-  position: relative;
-  z-index: 1;
-  grid-row: 2 / -1;
-  grid-column: 1;
-  align-self: start;
-  width: 100%;
-  max-width: var(--art);
-  margin-inline: auto;
-}
-
-.practice-art figcaption {
-  position: absolute;
-  top: calc(100% + 40px);
-  right: 0;
-  left: 0;
-  color: var(--dim);
-  text-align: center;
-  font: 400 0.8125rem/1.4 var(--mono);
-}
-
-.pose-buttons {
-  position: absolute;
-  bottom: -40px;
-  left: 50%;
-  width: max-content;
-  border-radius: 26px;
-  transform: translateX(-50%);
-}
-
-.leader {
-  display: none;
-}
-
-.steps {
-  position: relative;
-  display: grid;
-  grid-row: 3;
-  grid-column: 1;
-  grid-auto-rows: 1fr;
-}
-
-.step {
-  align-content: center;
-  display: grid;
-  min-height: calc(var(--screen) * 0.44);
-  padding-block: 24px;
-}
-
-.step p {
-  max-width: 44ch;
-  margin-top: 12px;
-  text-wrap: balance;
-}
-
-.step .using {
-  color: var(--dim);
-  font-size: 1rem;
-}
-
-/* Spans the scroll that carries the first step's middle, then the last one's, to the reading line. */
-.track {
-  position: absolute;
-  top: calc(100% / 6 - var(--read));
-  left: 0;
-  width: 1px;
-  height: calc(100% * 2 / 3 + var(--screen));
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.work {
-  padding-block: var(--section);
-  scroll-margin-top: calc(-1 * var(--section));
-}
-
-.release {
-  display: grid;
-  gap: 32px;
-  margin-top: 48px;
-}
-
-.release-copy {
-  max-width: 60ch;
-}
-
-.release-copy h3 + p {
-  margin-top: 12px;
-}
-
-.release-role {
-  margin-top: 8px;
-  color: var(--dim);
-}
-
-.release summary {
-  display: list-item;
-  padding-block: 8px;
-  margin-top: 12px;
-  color: var(--heading);
-  cursor: pointer;
-}
-
-.release-image {
-  padding: 10px;
-  border-radius: 24px;
-}
-
-.release-image img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 15px;
+.text-link .icon {
+  width: 1.125em;
+  height: 1.125em;
+  margin-left: 0.5em;
 }
 
 .site-footer {
-  padding-block: 32px calc(var(--section) + env(safe-area-inset-bottom));
+  overflow-x: clip;
+  padding-bottom: calc(var(--section) * 0.75 + env(safe-area-inset-bottom));
 }
 
+.gather {
+  max-width: 620px;
+  margin-top: 32px;
+  height: min(74vh, 108vw, 640px);
+}
+
+/* The link lies over the figure's feet, so its glass has lines to bend. */
 .closing {
+  position: relative;
   display: flex;
+  margin-top: -148px;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 24px 32px;
 }
 
-/* Single column: the figure stays above its steps, on a plain ground they slide under. */
-@media (max-width: 899.98px) and (min-height: 541px) {
-  .practice-art {
-    position: sticky;
-    top: var(--pin);
-  }
+.closing > .text-link {
+  margin-bottom: 18px;
+}
 
-  .practice-art::before {
-    position: absolute;
-    top: calc(-1 * var(--pin));
-    bottom: -84px;
-    left: 50%;
-    width: 100vw;
-    background: linear-gradient(var(--page) calc(100% - 36px), rgb(9 10 11 / 0));
-    content: '';
-    transform: translateX(-50%);
-  }
+.seat .glass-label {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 16px;
+}
 
-  .practice-art figcaption {
-    display: none;
+.seat .handle {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+@media (max-width: 389.98px) {
+  .seat .glass-label {
+    gap: 12px;
+    padding-inline: 24px;
+    font-size: min(1.25rem, 6.4vw);
   }
 }
 
-@media (min-width: 600px) and (max-height: 540px), (min-width: 900px) {
-  .hero,
-  .about,
-  .practice-grid,
-  .with-image,
-  .site-footer {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(32px, 5vw, 80px);
-  }
+.seat {
+  --size: 116px;
+  position: relative;
+  padding-top: var(--size);
+}
 
+/* Seated at 189 of 256, with the hub over the last straight stretch of the pill and the legs past its end. */
+.sitter {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--size) * (1 - 189 / 256));
+  right: calc(var(--size) * -0.594 + 32px);
+  width: var(--size);
+  height: var(--size);
+  color: var(--heading);
+  overflow: visible;
+  pointer-events: none;
+}
+
+@media (min-width: 600px) and (max-height: 540px), (min-width: 900px) {
   .hero {
-    --lines: 1;
-    --lead: 32px;
-    align-content: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gap);
     align-items: center;
     padding-top: calc(var(--bar) + 8px);
   }
 
-  .hero-art {
-    max-width: min(100%, 620px, var(--screen) - var(--bar) - 150px);
-  }
-
-  .hero-art .figure {
-    width: 120%;
-    margin: -10%;
-  }
-
-  .about {
-    grid-template-rows: 1fr auto;
-    row-gap: 24px;
-    padding-top: 32px;
-    scroll-margin-top: -32px;
-  }
-
-  .about h2 {
-    position: sticky;
-    top: var(--clear);
-  }
 
   .prose {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    gap: 1.8em;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gap);
+    gap: 1.8em var(--gap);
   }
 
-  .languages {
-    align-self: end;
-  }
-
-  .practice {
-    --art: min(600px, 42vw, var(--screen) - var(--bar) - 112px);
-    --pitch: calc(var(--screen) * 0.42);
-    --read: calc(var(--bar) * 0.6 + var(--screen) * 0.42);
-    --pin: calc(var(--read) - var(--art) / 2 - 24px);
-  }
-
-  .practice-grid {
-    grid-template-rows: auto 1fr calc(var(--screen) * 0.08);
-  }
-
-  .practice-grid h2,
-  .steps {
+  .prose p {
     grid-column: 2;
   }
 
-  .practice-grid h2 {
-    grid-row: 1;
-    padding-bottom: max(0px, var(--read) - var(--clear) - 1.08 * var(--h2) - var(--pitch) / 2);
-  }
-
-  .practice-art {
+  .watch {
     position: sticky;
-    top: var(--pin);
-    grid-row: 1 / -1;
-    margin: calc(var(--pin) - var(--clear)) 0 0;
-  }
-
-  .pose-buttons {
-    bottom: -24px;
-  }
-
-  .steps {
-    grid-row: 2;
-  }
-
-  .step {
-    min-height: var(--pitch);
-  }
-
-  .site-footer {
-    padding-block: 0 calc(var(--section) * 0.75 + env(safe-area-inset-bottom));
-  }
-
-  .closing {
-    grid-column: 2;
-  }
-}
-
-@media (min-width: 900px) {
-  .leader {
-    position: absolute;
-    inset: 0;
-    display: block;
+    top: calc(50vh - 78px);
+    grid-row: 1 / span 3;
+    grid-column: 1;
     width: 100%;
-    height: 100%;
-    overflow: visible;
-    fill: none;
-    stroke: rgb(243 244 245 / 0.5);
-    stroke-width: 1;
-    pointer-events: none;
+    height: auto;
+    margin: 0;
   }
 
-  .leader path {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-  }
-
-  .leader circle {
-    fill: var(--heading);
-    stroke: none;
-  }
-
-  .step p {
-    font-size: 1.25rem;
-  }
-}
-
-@media (min-width: 900px) and (min-height: 760px) {
-  .hero {
-    --lines: 3;
-    --lead: 40px;
-  }
-
-  .hero-art {
-    max-width: min(100%, 620px, var(--screen) - var(--bar) - 290px);
-  }
-
-  .about {
-    padding-top: 40px;
-    scroll-margin-top: -40px;
+  .platforms {
+    margin-left: calc(50% + var(--gap) / 2);
   }
 }
 
@@ -526,11 +388,4 @@
     column-gap: 24px;
   }
 
-  .hero-art {
-    max-width: min(100%, var(--screen) - var(--bar) - 130px);
-  }
-
-  .practice-art figcaption {
-    display: none;
-  }
 }
