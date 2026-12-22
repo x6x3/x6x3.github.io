@@ -1,12 +1,12 @@
-import type { Bead } from './drop';
+import type { Bead, Ripple } from './drop';
 import type { Shape } from './figure';
 import { fragment, vertex } from './shader';
 import { drawWall, type Layout } from './wall';
 
-export type Look = { written: number; pull: number };
+export type Look = { written: number; pull: number; ripples: Ripple[] };
 
 /** How far beyond the glass its shadow and pull can reach. */
-const REACH = 60;
+const REACH = 64;
 
 const attributes: WebGLContextAttributes = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false };
 
@@ -63,25 +63,30 @@ export function createGlass(canvas: HTMLCanvasElement) {
       set('uTop', [top]);
     },
     size(width: number, height: number, ratio: number) {
-      canvas.width = Math.floor(width * ratio);
-      canvas.height = Math.floor(height * ratio);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
       gl.viewport(0, 0, canvas.width, canvas.height);
       set('uDots', [canvas.width, canvas.height]);
     },
-    draw({ head, tubes, loose }: Shape, drop: Bead, look: Look) {
+    draw({ head, tubes, loose, turn, trails, wet }: Shape, drop: Bead, look: Look) {
       const parts = [
-        [...head.at, Math.max(head.rx, head.ry) + head.r], [...drop.at, Math.max(drop.long, 0)],
-        ...tubes.flatMap(({ a, b, ra, rb }) => [[...a, ra], [...b, rb]]),
-      ];
-      const edge = (axis: 0 | 1, way: 1 | -1) => way * (Math.max(...parts.map((p) => way * p[axis] + p[2])) + REACH);
-      set('uTube', tubes.flatMap(({ a, b }) => [...a, ...b]), 4);
-      set('uRound', tubes.flatMap(({ ra, rb }) => [ra, rb]), 2);
+        [head.at[0], head.at[1], Math.max(head.rx, head.ry) + head.r], [...drop.at, Math.max(drop.long, 0)],
+        ...tubes.flatMap(({ a, b, ra, rb }) => [[a[0], a[1], ra], [b[0], b[1], rb]]),
+      ].filter(([, , r]) => r > 0);
+      const edge = (axis: 0 | 1, way: 1 | -1) => way * (Math.max(-1e4, ...parts.map((p) => way * p[axis] + p[2])) + REACH);
+      set('uTube', tubes.flatMap(({ a, b }) => [a[0], a[1], b[0], b[1]]), 4);
+      set('uRound', tubes.flatMap(({ a, b, ra, rb }) => [ra, rb, a[2], b[2]]), 4);
       set('uReach', [edge(0, -1), edge(1, -1), edge(0, 1), edge(1, 1)]);
       set('uDrop', [...drop.at, drop.long, drop.wide]);
-      set('uWay', [Math.cos(drop.way), Math.sin(drop.way)]);
-      set('uHead', [...head.at, head.rx, head.ry]);
-      set('uRing', [Math.cos(head.turn), Math.sin(head.turn), head.r]);
+      set('uWay', [Math.cos(drop.way), Math.sin(drop.way), 0]);
+      set('uHead', [head.at[0], head.at[1], head.rx, head.ry]);
+      set('uRing', [Math.cos(head.turn), Math.sin(head.turn), head.r, head.at[2]]);
+      set('uLean', [...head.lean]);
+      set('uTurn', [Math.tan(turn[0]), Math.tan(turn[1])]);
       set('uLoose', [loose]);
+      set('uTrail', trails.flat(), 4);
+      set('uWet', [wet]);
+      set('uRipple', [...look.ripples, ...Array<Ripple>(4).fill([0, 0, 0, 0])].slice(0, 4).flat(), 4);
       set('uWritten', [look.written]);
       set('uPull', [look.pull]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

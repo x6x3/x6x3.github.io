@@ -1,24 +1,31 @@
 import type { Point } from '../mark/geometry';
 import { follow } from '../motion/scroll';
 import { settled } from './first';
-import { Drop, Spring } from './drop';
-import { shapeOf, smooth } from './figure';
+import { Drop, Ripples, Spring } from './drop';
+import { GREET, greet, shapeOf, smooth, STAND } from './figure';
 import { createGlass, type Glass } from './glass';
 import { NARROW, WIDE, type Layout } from './wall';
 
 type Parts = { hero: HTMLElement; copy: HTMLElement; box: HTMLElement; still: HTMLElement; host: HTMLElement };
 
-const ARRIVE = 0.95;
-const WAVE = 0.95;
+const HELLO = STAND + 0.1;
+const DONE = HELLO + GREET + 0.3;
 const HOLD = 1300;
 const QUALITY = [1, 0.8, 0.62];
+/** Radians the figure turns towards the pointer, sideways and up or down. */
+const YAW = 0.2;
+const PITCH = 0.13;
+/** Pixels the glass may use beyond a ratio of 2. */
+const FINE = 7e6;
+
+const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
 export function mountLive({ hero, copy, box, still, host }: Parts) {
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const wide = matchMedia('(min-width: 900px) and (min-height: 541px)');
   const links = copy.querySelector('.hero-links');
   let glass: Glass | null = null;
-  let canvas: HTMLCanvasElement;
+  let canvas: HTMLCanvasElement | undefined;
   let layout: Layout;
   let stale = true;
   let near = true;
@@ -34,18 +41,26 @@ export function mountLive({ hero, copy, box, still, host }: Parts) {
   let quality = 0;
   let slow = 0;
   let sized = '';
-  let age = arrivesNew ? 0 : ARRIVE - 0.5;
+  let age = arrivesNew ? 0 : HELLO - 0.35;
   let gone = 0;
   let pointer: { x: number; y: number; at: number; touch: boolean } | null = null;
-  let drop = new Drop();
+  let ripples = new Ripples();
+  let drop = new Drop(ripples);
+  let splashed = !arrivesNew;
+  /** Body, then its far ends, which come after. */
   const arm = new Spring();
-  const nod = new Spring();
+  const hand = new Spring(0, 0.002, 0.7);
+  const nod = new Spring(0, 0.002, 0.85);
+  const yaw = new Spring(0, 0.001);
+  const pitch = new Spring(0, 0.001);
+  const tipYaw = new Spring(0, 0.001, 0.62);
+  const tipPitch = new Spring(0, 0.001, 0.62);
 
   function measure() {
     const outer = hero.getBoundingClientRect();
     const at = box.getBoundingClientRect();
     const words = copy.getBoundingClientRect();
-    const cap = fine.matches && innerWidth >= 768 ? 2 : 2.5;
+    const cap = Math.max(2, Math.min(3, Math.sqrt(FINE / (outer.width * outer.height))));
     layout = {
       width: outer.width,
       height: outer.height,
@@ -74,7 +89,7 @@ export function mountLive({ hero, copy, box, still, host }: Parts) {
       if (px < 0 || px > width || down < 0 || down > height - 30) return null;
       return [(px - x) / unit, (down - y) / unit];
     }
-    if (!fine.matches && gone > 0.004 && gone < 0.36) return [120 + 118 * smooth(0, 0.3, gone), 34];
+    if (!fine.matches && gone > 0.004 && gone < 0.36) return [140 + 104 * smooth(0, 0.15, gone), 40];
     return null;
   }
 
@@ -94,27 +109,39 @@ export function mountLive({ hero, copy, box, still, host }: Parts) {
     const step = last ? Math.min(0.25, (now - last) / 1000) : 1 / 60;
     const { width, height, unit, y, ratio } = layout;
 
-    const arriving = age < ARRIVE + WAVE;
+    const arriving = age < DONE;
     age += step;
-    const goal = age > ARRIVE ? wanted(now, top) : null;
+    const goal = age > STAND ? wanted(now, top) : null;
     let moving = arriving;
-    const lean = goal ? [Math.max(-1, Math.min(1, (goal[0] - 128) / 260)), Math.max(-1, Math.min(1, (goal[1] - 100) / 220))] : [0, 0];
-    const parts = Math.ceil(step / 0.012);
+    const lean = goal ? [clamp((goal[0] - 128) / 260), clamp((goal[1] - 100) / 220)] : [0, 0];
+    const rolling = fine.matches ? 0 : smooth(0, 0.16, gone);
+    const look = [YAW * lean[0] + 0.24 * rolling, PITCH * lean[1] - 0.1 * rolling];
+    if (arrivesNew && age < STAND + 0.1) look[0] -= 0.3 * (1 - smooth(1.05, STAND, age));
+    if (!splashed && age > 0.72) {
+      splashed = true;
+      ripples.add([127, 190], 3);
+    }
+    const wave = greet(age - HELLO);
+    const parts = Math.ceil(step / 0.008);
     for (let i = 0; i < parts; i++) {
       const dt = step / parts;
       const stirred = [
         drop.step(goal, gone < 0.08, dt),
-        arm.step(0.16 * lean[1] + 0.05 * lean[0], 5, dt),
-        nod.step(0.15 * lean[0], 4.4, dt),
+        ripples.step(dt),
+        yaw.step(look[0], 5.5, dt),
+        pitch.step(look[1], 5.5, dt),
+        tipYaw.step(yaw.value, 11, dt),
+        tipPitch.step(pitch.value, 11, dt),
+        arm.step(0.13 * lean[1] + 0.05 * lean[0], 5, dt),
+        hand.step(arm.value * 0.5 + wave * 0.9, 13, dt),
+        nod.step(0.12 * lean[0] - 0.2 * wave, 6, dt),
       ];
       if (i === parts - 1) moving ||= stirred.some(Boolean);
     }
 
-    const waving = Math.max(0, Math.min(1, (age - ARRIVE + 0.12) / WAVE));
-    const wave = -0.24 * Math.sin(waving * Math.PI * 4) * Math.sin(waving * Math.PI);
-    const formed = arrivesNew ? Math.min(1, age / ARRIVE) : 1;
     const shape = shapeOf({
-      formed, arm: arm.value + wave, nod: nod.value - wave * 0.16, gone,
+      time: arrivesNew ? age : 9, arm: arm.value + wave, hand: hand.value, nod: nod.value,
+      turn: [yaw.value, pitch.value], tips: [tipYaw.value, tipPitch.value], gone,
       floor: (height - y) / unit - 12, travel: height / unit,
     });
 
@@ -122,7 +149,8 @@ export function mountLive({ hero, copy, box, still, host }: Parts) {
     if (sized !== (sized = `${width},${height},${sharp}`)) glass.size(width, height, sharp);
     const drawn = glass.draw(shape, drop.bead, {
       written: arrivesNew ? Math.min(1, age / 0.55) : 1,
-      pull: formed < 1 ? 9 * Math.sin(Math.PI * formed) : 0,
+      pull: arrivesNew && age < STAND ? 8 * Math.sin((Math.PI * age) / STAND) : 0,
+      ripples: ripples.list,
     });
     if (!drawn) return lost();
     if (!arrivesNew) hero.dataset.live = 'land';
@@ -173,8 +201,8 @@ export function mountLive({ hero, copy, box, still, host }: Parts) {
     clearTimeout(nap);
     frameId = last = 0;
     hero.dataset.live = 'lost';
-    canvas.removeEventListener('webglcontextlost', lost);
-    canvas.remove();
+    canvas?.removeEventListener('webglcontextlost', lost);
+    canvas?.remove();
     glass?.dispose();
     glass = null;
   }
@@ -183,8 +211,9 @@ export function mountLive({ hero, copy, box, still, host }: Parts) {
     if (recovered) return;
     recovered = true;
     arrivesNew = false;
-    age = ARRIVE + WAVE;
-    drop = new Drop();
+    age = DONE;
+    ripples = new Ripples();
+    drop = new Drop(ripples);
     retry = window.setTimeout(open, 1200);
   }
 
@@ -193,7 +222,13 @@ export function mountLive({ hero, copy, box, still, host }: Parts) {
     resume();
   });
   views.observe(hero);
-  const sizes = new ResizeObserver(remeasure);
+  /** Drawn before the browser paints, so no frame shows the old picture stretched. */
+  const sizes = new ResizeObserver(() => {
+    stale = true;
+    if (!canvas?.isConnected) return;
+    cancelAnimationFrame(frameId);
+    frame(performance.now());
+  });
   for (const el of [hero, box, copy]) sizes.observe(el);
   Promise.allSettled(copy.getAnimations({ subtree: true }).map((a) => a.finished)).then(remeasure);
   const unfollow = follow(hero, (p) => {

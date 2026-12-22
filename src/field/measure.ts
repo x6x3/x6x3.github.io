@@ -63,6 +63,9 @@ export function measure(still: boolean) {
     }
   }
 
+  /** The windows of the projects, with their place in a sticky scene. */
+  const panes = still ? [] : [...document.querySelectorAll('.stage .frame')].map((el) => () => el.getBoundingClientRect());
+
   const height = document.body.getBoundingClientRect().height;
   const start = (selector: string) => {
     const box = find(selector);
@@ -74,6 +77,7 @@ export function measure(still: boolean) {
   const slot = find('[data-gather]');
   return {
     boxes,
+    panes,
     height,
     hero: find('.hero')?.height ?? innerHeight,
     about,

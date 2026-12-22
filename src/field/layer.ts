@@ -1,4 +1,3 @@
-import { native } from '../glass/lens';
 import { STROKE } from '../mark/geometry';
 import { BOXES, createContours, EDGE, type Contours } from './contours';
 import { measure, type Page } from './measure';
@@ -13,6 +12,7 @@ const TALL = 250;
 const FROM = 350;
 const TO = 129;
 const STILL_PIXELS = 6e6;
+const LIVE_PIXELS = 4.6e6;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -43,7 +43,7 @@ export function mountLayer(root: HTMLElement, still: boolean) {
   function fit() {
     root.style.height = still ? `${page.height}px` : '';
     const [w, h] = [root.clientWidth, root.clientHeight];
-    const cap = still ? Math.min(1.5, Math.sqrt(STILL_PIXELS / (w * h))) : innerWidth < 768 || !fine.matches ? 1.25 : 1.5;
+    const cap = still ? Math.min(1.5, Math.sqrt(STILL_PIXELS / (w * h))) : Math.max(1.5, Math.min(2, Math.sqrt(LIVE_PIXELS / (w * h))));
     const next = Math.min(devicePixelRatio || 1, cap) * QUALITY[quality];
     if (w === width && h === height && next === ratio) return;
     [width, height, ratio] = [w, h, next];
@@ -63,6 +63,9 @@ export function mountLayer(root: HTMLElement, still: boolean) {
       u.uBox.value[count++].set(x, y, w, h);
     }
     u.uCount.value = count;
+    const pane = page.panes.map((at) => at()).find((r) => r.width && r.bottom > -60 && r.top < height + 60);
+    if (pane) u.uPane.value.set((pane.left + pane.right) / 2, (pane.top + pane.bottom) / 2, pane.width / 2, pane.height / 2);
+    else u.uPane.value.set(0, 0, 0, 0);
     u.uView.value = view;
     u.uRooms.value.set(about - top, code - top, work - top);
     u.uEnter.value = still ? 1 : clamp01((1.6 * eased) / hero);
@@ -175,7 +178,7 @@ export function mountLayer(root: HTMLElement, still: boolean) {
 
   function open() {
     canvas = document.createElement('canvas');
-    contours = createContours(canvas, !native());
+    contours = createContours(canvas, true);
     if (!contours) return;
     width = 0;
     canvas.addEventListener('webglcontextlost', lost);
