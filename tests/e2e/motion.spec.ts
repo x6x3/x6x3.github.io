@@ -14,7 +14,7 @@ async function ready(page: Page, path = '/') {
 for (const [width, height] of sizes) {
   test(`links land clear of the navigation at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const id of ['about', 'practice', 'work']) {
+    for (const id of ['about', 'languages', 'practice', 'work']) {
       await page.goto('about:blank');
       await ready(page, `/#${id}`);
       const gap = await page.evaluate(id => {
@@ -34,11 +34,23 @@ test('the navigation marks the section being read', async ({ page }) => {
   await ready(page);
   const current = page.locator('.site-nav [aria-current]');
   await expect(current).toHaveCount(0);
-  for (const id of ['about', 'practice', 'work']) {
+  for (const id of ['about', 'languages', 'work']) {
     await page.locator(`.site-nav a[href="#${id}"]`).click();
     await expect(page.locator(`.site-nav a[href="#${id}"]`)).toHaveAttribute('aria-current', /.+/);
     await expect(current).toHaveCount(1);
   }
+});
+
+test('the glass lets go of a label after a press', async ({ page }) => {
+  await ready(page);
+  const raised = () => page.locator('.site-nav').evaluate(nav => nav.getAnimations({ subtree: true })
+    .filter(a => a.effect?.getComputedTiming().fill === 'forwards').length);
+  await page.locator('.site-nav a').first().hover();
+  await page.mouse.down();
+  await expect.poll(raised).toBe(1);
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  expect(await raised()).toBe(0);
 });
 
 test('keyboard focus brings the navigation back', async ({ page }) => {

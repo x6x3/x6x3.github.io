@@ -33,9 +33,11 @@ export function useGlass(ref: RefObject<HTMLElement | null>) {
       pressed?.removeAttribute('data-pressed');
       pressed = null;
       if (!swell) return;
+      const from = getComputedStyle(dent).opacity;
+      swell.cancel();
       swell = null;
       dent.animate(
-        [{ opacity: getComputedStyle(dent).opacity }, { opacity: 0, transform: 'scale(1.9)' }],
+        [{ opacity: from }, { opacity: 0, transform: 'scale(1.9)' }],
         { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
       );
     };
