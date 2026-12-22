@@ -260,12 +260,15 @@ function found(tl: Timeline, part: HTMLElement, t: number, cell?: Element) {
     const from = box(cell.lastElementChild!);
     const lift = from.top + from.height / 2 - box(cell.closest('.sieve')!).top - (seats[0].top + seats[0].height / 2 - box(flight).top);
     tl.fromTo(flight, { opacity: 0 }, { opacity: 1, duration: 0.0001 }, t);
+    const small = from.width / (advance * 2);
+    const apart = 50 * (1 - small);
+    const way = from.left + from.width / 4 - (seats[0].left + advance + aside) - (advance * apart) / 100;
     digits.forEach((digit, k) => {
-      const start = from.left + from.width * (0.25 + 0.5 * k) - (seats[k].left + advance + aside);
-      // It comes off the page before it travels, so the way over is an arc.
-      tl.fromTo(digit, { scale: from.width / (advance * 2) }, { scale: 1, duration: 0.4, ease: 'power2.inOut' }, t);
+      // Both grow and part by the same measure, so they never touch. The pair sets off a little later, on an arc.
+      const end = k ? -advance : 0;
+      tl.fromTo(digit, { scale: small, xPercent: k ? -apart : apart }, { scale: 1, xPercent: 0, duration: 0.4, ease: 'power2.inOut' }, t);
       tl.fromTo(digit, { y: lift }, { y: 0, duration: 0.4, ease: 'power2.inOut' }, t);
-      tl.fromTo(digit, { x: start }, { x: k ? -advance : 0, duration: 0.38, ease: 'power3.inOut' }, t + 0.04);
+      tl.fromTo(digit, { x: end + way }, { x: end, duration: 0.38, ease: 'power3.inOut' }, t + 0.04);
     });
     tl.fromTo(mark, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.14, ease: 'power2.out' }, t + 0.36);
   }
