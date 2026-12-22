@@ -1,4 +1,4 @@
-import{a as e,d as t}from"./index-CTKBuLPG.js";import{_ as n,g as r,h as i,i as a,l as o,m as s,n as c,r as l,t as u,u as d}from"./three.module-YZxq1TIX.js";var f=e=>e.toFixed(3),p=([e,t])=>`vec2(${f(e)}, ${f(t)})`,{head:m,hub:h,limbs:g}=t,_=`
+import{a as e,d as t}from"./index-D7ki_-yv.js";import{_ as n,g as r,h as i,i as a,l as o,m as s,n as c,r as l,t as u,u as d}from"./three.module-YZxq1TIX.js";var f=e=>e.toFixed(3),p=([e,t])=>`vec2(${f(e)}, ${f(t)})`,{head:m,hub:h,limbs:g}=t,_=`
 #define BOXES 24
 uniform vec4 uBox[BOXES];
 uniform int uCount;
