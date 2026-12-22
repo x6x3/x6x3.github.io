@@ -1,0 +1,32 @@
+.figure {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.figure img,
+.figure canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.figure-live {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.figure[data-live]:not([data-live='rest']) img {
+  opacity: 0;
+}
+
+.figure[data-live]:not([data-live='rest']) .figure-live {
+  opacity: 1;
+}
+
+.figure[data-live='fade'] img,
+.figure[data-live='fade'] .figure-live {
+  transition: opacity 200ms linear;
+}
