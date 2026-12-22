@@ -43,14 +43,12 @@ test('the navigation marks the section being read', async ({ page }) => {
 
 test('the glass lets go of a label after a press', async ({ page }) => {
   await ready(page);
-  const raised = () => page.locator('.site-nav').evaluate(nav => nav.getAnimations({ subtree: true })
-    .filter(a => a.effect?.getComputedTiming().fill === 'forwards').length);
+  const held = page.locator('.site-nav [data-pressed]');
   await page.locator('.site-nav a').first().hover();
   await page.mouse.down();
-  await expect.poll(raised).toBe(1);
+  await expect(held).toHaveCount(1);
   await page.mouse.up();
-  await page.waitForTimeout(700);
-  expect(await raised()).toBe(0);
+  await expect(held).toHaveCount(0);
 });
 
 test('keyboard focus brings the navigation back', async ({ page }) => {

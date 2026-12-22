@@ -1,45 +1,37 @@
 import { useEffect, type RefObject } from 'react';
-import { native } from './lens';
-import { light } from './light';
+import type { Mounted } from './stage';
 
 const OPAQUE = '(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)';
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Gives a surface its lens, its light and its response to a press. Until the lens is ready it stays a plain tinted pill. */
+/** Gives a surface its lens and its response to a press. Until the lens is ready it stays a plain tinted pill. */
 export function useGlass(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const root = ref.current!;
-    const el = root.matches('.glass') ? root : root.querySelector<HTMLElement>('.glass')!;
-    const dent = el.querySelector<HTMLElement>('.glass-dent')!;
+    // Glass inside a bar belongs to the bar's one body.
+    if (root.parentElement!.closest('.glass-bar')) return;
+    const el = root.matches('.glass, .glass-bar') ? root : root.querySelector<HTMLElement>('.glass')!;
     const opaque = matchMedia(OPAQUE);
     let run = 0;
-    let stop: (() => void) | undefined;
+    let glass: Mounted | null = null;
 
     const start = async () => {
       const turn = ++run;
-      stop?.();
-      stop = undefined;
+      glass?.stop();
+      glass = null;
       if (opaque.matches) return;
-      const { mount } = await (native() ? import('./native') : import('./copy'));
-      if (turn === run) stop = mount(el);
+      const { mount } = await import('./stage');
+      if (turn === run) glass = mount(el);
     };
     const begin = () => void start().catch(() => {});
     begin();
     opaque.addEventListener('change', begin);
 
     let pressed: Element | null = null;
-    let swell: Animation | null = null;
     const release = () => {
-      pressed?.removeAttribute('data-pressed');
+      if (!pressed) return;
+      pressed.removeAttribute('data-pressed');
       pressed = null;
-      if (!swell) return;
-      const from = getComputedStyle(dent).opacity;
-      swell.cancel();
-      swell = null;
-      dent.animate(
-        [{ opacity: from }, { opacity: 0, transform: 'scale(1.9)' }],
-        { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-      );
+      glass?.release();
     };
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return;
@@ -47,25 +39,16 @@ export function useGlass(ref: RefObject<HTMLElement | null>) {
       pressed = (e.target as Element).closest('a, button');
       if (!pressed) return;
       pressed.setAttribute('data-pressed', '');
-      if (calm()) return;
-      const box = el.getBoundingClientRect();
-      dent.style.left = `${e.clientX - box.left}px`;
-      dent.style.top = `${e.clientY - box.top}px`;
-      swell = dent.animate(
-        [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'none' }],
-        { duration: 150, easing: 'ease-out', fill: 'forwards' },
-      );
+      glass?.press(e, pressed);
     };
     const own = { pointerdown: down, pointerup: release, pointerleave: release, pointercancel: release, focusout: release };
     for (const [type, fn] of Object.entries(own)) root.addEventListener(type, fn as EventListener);
     addEventListener('blur', release);
-    const dark = light(el);
 
     return () => {
       run++;
-      stop?.();
       release();
-      dark();
+      glass?.stop();
       opaque.removeEventListener('change', begin);
       for (const [type, fn] of Object.entries(own)) root.removeEventListener(type, fn as EventListener);
       removeEventListener('blur', release);

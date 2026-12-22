@@ -2,12 +2,13 @@ type Run = { text: string; x: number; y: number; w: number };
 type Block = { el: Element; box: boolean; text: boolean; shapes?: SVGGraphicsElement[]; clip: Element | null; runs?: Run[]; seen: boolean };
 type Pen = CanvasRenderingContext2D;
 
-const PARTS = '.glass-top, .glass-body';
+const PARTS = '.glass-body';
 const SHAPES = 'path, ellipse, circle, line, rect, polyline, polygon';
 const LARGE = 28;
 
 const clear = (color: string) => color === 'transparent' || /(,|\/)\s*0\)$/.test(color);
-const near = (r: DOMRect, at: DOMRect) => r.right > at.left && r.left < at.right && r.bottom > at.top && r.top < at.bottom;
+export type Box = { left: number; top: number; right: number; bottom: number };
+const near = (r: DOMRect, at: Box) => r.right > at.left && r.left < at.right && r.bottom > at.top && r.top < at.bottom;
 
 function rounded(pen: Pen, r: DOMRect, radius: number) {
   const q = Math.min(radius, r.width / 2, r.height / 2);
@@ -76,7 +77,7 @@ export function createPainter(changed: () => void) {
     blocks = [];
     const walk = (parent: Element, clip: Element | null) => {
       for (const el of parent.children) {
-        if (el.matches('script, style, .sr, [data-glass-skip]') || (el instanceof SVGSVGElement && !el.clientWidth)) continue;
+        if (el.matches('script, style, .sr, .glass-body') || (el instanceof SVGSVGElement && !el.clientWidth)) continue;
         let block = known.get(el) ?? null;
         if (!block) {
           block = read(el, clip);
@@ -117,7 +118,7 @@ export function createPainter(changed: () => void) {
     return list;
   }
 
-  function draw(pen: Pen, block: Block, r: DOMRect, at: DOMRect) {
+  function draw(pen: Pen, block: Block, r: DOMRect, at: Box) {
     const { el } = block;
     const style = getComputedStyle(el);
     if (style.visibility === 'hidden') return;
@@ -211,8 +212,8 @@ export function createPainter(changed: () => void) {
     relayout() {
       for (const block of known.values()) block.runs = undefined;
     },
-    /** `pick` says which elements belong to the picture. */
-    paint(pen: Pen, at: DOMRect, scale: number, pick: (el: Element) => boolean) {
+    /** `spots` are the places that matter, `pick` says which elements belong to the picture. */
+    paint(pen: Pen, at: Box, scale: number, spots: Box[], pick: (el: Element) => boolean) {
       if (stale) scan();
       const fades = new Map<Element, number>();
       const fade = (el: Element | null): number => {
@@ -225,7 +226,7 @@ export function createPainter(changed: () => void) {
       for (const block of blocks) {
         if (!block.seen || !pick(block.el)) continue;
         const r = block.el.getBoundingClientRect();
-        if (!near(r, at)) continue;
+        if (!spots.some((spot) => near(r, spot))) continue;
         const alpha = fade(block.el);
         if (alpha < 0.02) continue;
         pen.save();

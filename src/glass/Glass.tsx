@@ -1,42 +1,33 @@
-import { useRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import './glass.css';
 import { useGlass } from './useGlass';
-import { useGlide } from './useGlide';
 
-/** The body lies under the content and bends the page; the drop, the press and the light lie over it. */
 const Body = () => <span className="glass-body" aria-hidden="true" />;
-const Top = ({ drop }: { drop?: Ref<HTMLSpanElement> }) => (
-  <span className="glass-top" aria-hidden="true">
-    {drop && <span ref={drop} className="glass-drop" />}
-    <span className="glass-dent" />
-    <span className="glass-light" />
-  </span>
-);
 
-type GroupProps = HTMLAttributes<HTMLElement> & {
-  as?: 'nav' | 'div';
-  /** Position of the highlighted control, null for none. */
-  current: number | null;
-};
-
-export function GlassGroup({ as: Tag = 'div', current, className = '', children, ...rest }: GroupProps) {
+/** Everything of glass inside it is one body: pieces near each other run together. */
+export function GlassBar({ className = '', children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useGlass(ref);
-  const drop = useGlide(ref, current);
   return (
-    <Tag ref={ref} className={`glass glass-group ${className}`} {...rest}>
+    <div ref={ref} className={`glass-bar ${className}`}>
       <Body />
       {children}
-      <Top drop={drop} />
-    </Tag>
+    </div>
   );
 }
+
+/** A menu. The link with `aria-current` carries the selection. */
+export const GlassGroup = ({ className = '', children, ...rest }: HTMLAttributes<HTMLElement>) => (
+  <nav className={`glass glass-group ${className}`} {...rest}>
+    <Body />
+    {children}
+  </nav>
+);
 
 const Surface = ({ children }: { children: ReactNode }) => (
   <span className="glass">
     <Body />
     <span className="glass-label press">{children}</span>
-    <Top />
   </span>
 );
 
@@ -74,7 +65,6 @@ export function GlassPanel({ over = false, className = '', children, ...rest }: 
     <div ref={ref} className={`glass glass-panel ${className}`} data-over={over ? '' : undefined} {...rest}>
       <Body />
       {children}
-      <Top />
     </div>
   );
 }

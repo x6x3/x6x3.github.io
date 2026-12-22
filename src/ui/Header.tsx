@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { handle, links } from '../content/public';
-import { GlassGroup, GlassLink } from '../glass';
+import { GlassBar, GlassGroup, GlassLink } from '../glass';
 import { WAVE } from '../mark/geometry';
 import { Person } from '../mark/Person';
 import { useHeader } from './useHeader';
@@ -26,7 +26,7 @@ export function Header({ hasWork }: { hasWork: boolean }) {
 
   return (
     <header ref={ref} className="site-header">
-      <div className="site-bar shell">
+      <GlassBar className="site-bar shell">
         <GlassLink
           small
           href="/"
@@ -37,7 +37,7 @@ export function Header({ hasWork }: { hasWork: boolean }) {
           <Person ref={figure} pose={WAVE} />
           <span translate="no">{handle}</span>
         </GlassLink>
-        <GlassGroup as="nav" className="site-nav" aria-label="Main" current={current}>
+        <GlassGroup className="site-nav" aria-label="Main">
           {sections.slice(0, hasWork ? 3 : 2).map(({ id, label }, i) => (
             <a key={id} href={`#${id}`} aria-current={current === i ? 'true' : undefined}>
               <span className="press">{label}</span>
@@ -47,7 +47,7 @@ export function Header({ hasWork }: { hasWork: boolean }) {
             <span className="press">GitHub</span>
           </a>
         </GlassGroup>
-      </div>
+      </GlassBar>
     </header>
   );
 }

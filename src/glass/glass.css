@@ -1,89 +1,38 @@
 .glass {
-  --light-x: 30%;
-  --light-y: -40%;
-  --edge-x: 30%;
   position: relative;
   border-radius: 999px;
   color: var(--heading);
   isolation: isolate;
 }
 
-.glass-body,
-.glass-top,
-.glass-light {
+.glass-bar {
+  isolation: isolate;
+}
+
+.glass-body {
   position: absolute;
+  z-index: -1;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
 }
 
-.glass-body {
-  z-index: -1;
-  background: rgb(28 29 32 / 0.94);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.2);
+.glass > .glass-body {
+  background: rgb(29 30 32 / 0.96);
 }
 
-[data-glass] > .glass-body {
+[data-glass] .glass-body,
+.glass-panel[data-over] > .glass-body {
   background: none;
 }
 
 .glass-body canvas {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
 }
 
-.glass-top {
-  z-index: 2;
-  overflow: hidden;
-}
-
-/* While the lens moves over the labels, the copy that bends them stands in front of the real ones. */
+/* While the selection is lifted, the picture of the labels it bends stands in front of the real ones. */
 [data-raised] > .glass-body {
   z-index: 1;
-}
-
-/* A soft sheen where light enters, a fainter one where it leaves, and none along the sides. */
-.glass-light {
-  background:
-    radial-gradient(ellipse 46% 20px at var(--edge-x) 0, rgb(255 255 255 / 0.2), transparent),
-    radial-gradient(ellipse 38% 14px at calc(100% - var(--edge-x)) 100%, rgb(255 255 255 / 0.1), transparent),
-    linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.015) 40%, rgb(255 255 255 / 0.03));
-}
-
-.glass-light::after {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle 84px at var(--light-x) var(--light-y), rgb(255 255 255 / 0.12), transparent);
-  content: '';
-}
-
-.glass-drop,
-.glass-dent {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 999px;
-  opacity: 0;
-}
-
-.glass-drop {
-  background: linear-gradient(rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.06));
-  transform-origin: 0 0;
-  transition: opacity var(--settle);
-}
-
-.glass-drop[data-on] {
-  opacity: 1;
-}
-
-.glass-dent {
-  width: 88px;
-  height: 88px;
-  margin: -44px 0 0 -44px;
-  background: radial-gradient(closest-side, rgb(255 255 255 / 0.1), transparent);
 }
 
 .press {
@@ -91,7 +40,7 @@
 }
 
 [data-pressed] .press {
-  transform: scale(0.965);
+  transform: scale(1.03);
   transition: transform var(--press-in);
 }
 
@@ -112,7 +61,16 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+
+/* The selection, while there is no lens to show it. */
+.glass-bar:not([data-glass]) [aria-current] .press {
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.11);
 }
 
 .glass-group :is(a, button):focus-visible {
@@ -180,17 +138,6 @@
 
 .glass-panel[data-over] > .glass-body {
   z-index: 1;
-  background: none;
-  box-shadow: none;
-}
-
-/* Over a picture the thickness shows as shade, since most screenshots are lighter than the light. */
-.glass-panel[data-over] > .glass-top > .glass-light {
-  background: none;
-  box-shadow:
-    inset 0 -18px 24px -20px rgb(0 0 0 / 0.26),
-    inset -16px 0 24px -20px rgb(0 0 0 / 0.12),
-    inset 0 14px 20px -16px rgb(255 255 255 / 0.3);
 }
 
 .glass-panel img {
@@ -215,10 +162,6 @@
   .glass:not([data-over]) > .glass-body {
     background: rgb(28 29 32);
   }
-
-  .glass-light {
-    background: none;
-  }
 }
 
 @media (prefers-contrast: more) {
@@ -236,10 +179,6 @@
     background: Canvas;
   }
 
-  .glass-top {
-    display: none;
-  }
-
   .glass-group a,
   a.glass-action {
     color: LinkText;
@@ -255,10 +194,6 @@
 
 @media print {
   .glass-body,
-  .glass-top {
-    display: none;
-  }
-
   .glass-label {
     padding-inline: 0;
   }
