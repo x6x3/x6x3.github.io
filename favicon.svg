@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<title>x6x3</title>
+<rect width="64" height="64" rx="13" fill="#0d0e10"/>
+<g stroke="#0d0e10" stroke-width="7" paint-order="stroke">
+<path d="M44 42Q42 44 37 43L10 37.5Q5.5 36.5 7.5 34.5L19.5 22.5Q21.5 20.5 26 21.5L54 27Q58.5 28 56.5 30Z" transform="translate(0 15.5)" fill="#70757d"/>
+<path d="M44 42Q42 44 37 43L10 37.5Q5.5 36.5 7.5 34.5L19.5 22.5Q21.5 20.5 26 21.5L54 27Q58.5 28 56.5 30Z" fill="#a9adb4"/>
+<path d="M44 42Q42 44 37 43L10 37.5Q5.5 36.5 7.5 34.5L19.5 22.5Q21.5 20.5 26 21.5L54 27Q58.5 28 56.5 30Z" transform="translate(0 -15.5)" fill="#f3f4f5"/>
+</g>
+</svg>
