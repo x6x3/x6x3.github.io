@@ -1,8 +1,9 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { KEY, instructions } from '../content/machine';
 import { practice, reading } from '../content/public';
-import { Figure } from './Figure';
-import { beats, hex, parts } from './model';
+import { WAVE } from '../mark/geometry';
+import { Person } from '../mark/Person';
+import { NARROW, beats, hex, parts } from './model';
 import { Tools } from './Tools';
 import { useLive } from './useLive';
 import { order, sent, told, trace, waits } from './words';
@@ -106,7 +107,7 @@ const Trace = () => (
                     <code translate="no">0x{hex(byte)}</code>
                     <code translate="no">{told[3].state}</code>
                   </span>
-                  <Figure />
+                  <Person pose={WAVE} view={NARROW} />
                 </span>
               )}
               <span className="told">

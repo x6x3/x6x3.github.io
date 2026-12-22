@@ -1,6 +1,10 @@
 import { gsap } from '../motion/gsap';
 import { follow } from '../motion/scroll';
 import { KEY, languages as sources } from '../content/machine';
+import type { Clip } from '../mark/clip';
+import { MARK } from '../mark/poses';
+import { draw, hand, type Rig } from '../mark/rig';
+import { climb, walker } from './acts';
 import { beats, played, shared, tokens } from './model';
 
 type Timeline = gsap.core.Timeline;
@@ -13,6 +17,20 @@ const HELD = { from: 0, to: 1, lag: 0.06 };
 /** From one opacity to another, whichever way the page moves. */
 const fade = (tl: Timeline, els: gsap.TweenTarget, from: number, to: number, at: number, duration: number, stagger: gsap.StaggerVars | number = 0) =>
   tl.fromTo(els, { opacity: from }, { opacity: to, duration, stagger, immediateRender: false }, at);
+
+/** Down with some weight: a small lift first, then it falls. */
+const drop = (u: number) => u * u * 1.5 - u * 0.5;
+
+/** A movement of the figure, from `at` for as long as it takes at this many units of the scroll for each of its own. */
+function act(tl: Timeline, person: Element, move: Clip, at: number, rate: number, also?: (rig: Rig, t: number) => void, undo?: () => void) {
+  const now = { t: 0 };
+  const show = () => {
+    const rig = move(now.t);
+    draw(person, rig);
+    also?.(rig, now.t);
+  };
+  tl.fromTo(now, { t: 0 }, { t: move.long, duration: move.long * rate, onUpdate: show, data: () => (draw(person, MARK), undo?.()) }, at);
+}
 
 type Drive = (tl: Timeline, el: Element, options: Parameters<typeof follow>[2], fn?: (p: number) => void) => void;
 
@@ -27,7 +45,9 @@ function scenes(make: (drive: Drive) => void) {
     }, options);
     stops.push(() => {
       stop();
-      const touched = tl.getChildren(true, true, false).flatMap((tween) => (tween as gsap.core.Tween).targets<Element>());
+      const tweens = tl.getChildren(true, true, false) as gsap.core.Tween[];
+      const touched = tweens.flatMap((tween) => tween.targets<Element>());
+      for (const { data } of tweens) data?.();
       tl.kill();
       gsap.set(touched.filter((target) => target instanceof Element), { clearProps: 'all' });
     });
@@ -41,12 +61,18 @@ export function languages(root: HTMLElement, pinned: boolean) {
 
   return scenes((drive) => {
     if (!pinned) {
-      for (const [i, figure] of figures.entries()) {
-        const tl = paused();
-        const rest = code[i].filter((t) => !t.classList.contains('core'));
-        tl.from(all(figure, '.tongue-icon'), { opacity: 0, x: -14, duration: 0.3 }, 0);
-        tl.from(rest, { opacity: 0, x: 10, duration: 0.3, stagger: { amount: 0.5 } }, 0.2);
-        drive(tl, figure, { from: 0.86, to: 0.66 });
+      // Each line comes up out of the row of bytes. A shade over it would do, but any colour that sticks to the
+      // edge of the window makes Safari cut the page off at its bars.
+      const edge = 1 - (box(root.querySelector('.tongues-bytes')!).height + 14) / innerHeight;
+      for (const figure of figures) {
+        for (const line of [figure.querySelector('figcaption')!, ...all(figure, '.line')]) {
+          const tl = paused();
+          const rest = all(line, '.t:not(.core)');
+          tl.fromTo(line, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0);
+          tl.from(all(line, '.tongue-icon'), { x: -14, duration: 0.8, ease: 'power2.out' }, 0.2);
+          if (rest.length) tl.from(rest, { opacity: 0, x: 12, duration: 0.4, stagger: { amount: 0.4 }, ease: 'power2.out' }, 0.2);
+          drive(tl, line, { from: edge, to: edge - 0.11 });
+        }
       }
       return;
     }
@@ -68,15 +94,19 @@ export function languages(root: HTMLElement, pinned: boolean) {
       fade(tl, coming, 0, 1, t + 0.38, 0.12, { amount: 0.06 });
       fade(tl, names[i], 1, 0.5, t + 0.2, 0.14);
       fade(tl, names[i + 1], 0.5, 1, t + 0.2, 0.14);
-      for (const [a, b] of pairs) {
+      pairs.forEach(([a, b], k) => {
         const x = at[i + 1][b].left - at[i][a].left;
         const y = at[i + 1][b].top - at[i][a].top;
-        const move = { duration: 0.28, ease: 'power2.inOut', immediateRender: false };
-        tl.fromTo(code[i][a], { x: 0, y: 0 }, { x, y, ...move }, t + 0.13);
-        tl.fromTo(code[i + 1][b], { x: -x, y: -y }, { x: 0, y: 0, ...move }, t + 0.13);
-        fade(tl, code[i][a], 1, 0, t + 0.27, 0.0001);
-        fade(tl, code[i + 1][b], 0, 1, t + 0.27, 0.0001);
-      }
+        // One after the other, sideways before up or down, so each piece of the source goes over in an arc of its own.
+        const go = t + 0.11 + 0.07 * (k / pairs.length);
+        const move = { duration: 0.24, immediateRender: false };
+        tl.fromTo(code[i][a], { x: 0 }, { x, ...move, ease: 'power2.inOut' }, go);
+        tl.fromTo(code[i][a], { y: 0 }, { y, ...move, ease: 'power3.inOut' }, go);
+        tl.fromTo(code[i + 1][b], { x: -x }, { x: 0, ...move, ease: 'power2.inOut' }, go);
+        tl.fromTo(code[i + 1][b], { y: -y }, { y: 0, ...move, ease: 'power3.inOut' }, go);
+        fade(tl, code[i][a], 1, 0, go + 0.12, 0.0001);
+        fade(tl, code[i + 1][b], 0, 1, go + 0.12, 0.0001);
+      });
     });
     tl.set({}, {}, played.languages);
     drive(tl, root, HELD);
@@ -136,7 +166,12 @@ function decode(tl: Timeline, part: HTMLElement, note: Element | null, pinned: b
     const scale = pinned ? 1 : source ? source[i].width / to.width : Math.min(1, (pitch * 0.76) / to.width);
     const move = { transformOrigin: '0 0', ease: 'power2.inOut', duration: 0.3, immediateRender: false };
     tl.fromTo(b, { x, y, scale }, { x: x + apart, transformOrigin: '0 0', ease: 'power2.inOut', duration: 0.12 }, 0.03);
-    if (pinned) tl.fromTo(b, { x: x + apart, y, scale }, { x: 0, y: 0, scale: 1, ...move }, 0.16 + group * 0.05);
+    if (pinned) {
+      // Up first and then across, and the one with the clear way goes first, so no two meet.
+      const at = 0.15 + group * 0.055 + 0.012 * (x < 0 ? 3 - (i % 4) : i % 4);
+      tl.fromTo(b, { y }, { y: 0, ...move, duration: 0.29 }, at);
+      tl.fromTo(b, { x: x + apart, scale }, { x: 0, scale: 1, ...move, duration: 0.28 }, at + 0.035);
+    }
     else {
       // The groups lie closer together here, so each falls clear of the one before it and only then moves across.
       const at = 0.05 + (2 - group) * 0.06;
@@ -156,58 +191,62 @@ function decode(tl: Timeline, part: HTMLElement, note: Element | null, pinned: b
 
 function walk(tl: Timeline, floors: HTMLElement[], lane: number, t: number, beat: number) {
   const cells = floors.map((floor) => all(floor, '.cell')[lane]);
-  const walker = cells[3].querySelector<HTMLElement>('.walker')!;
-  const [byte, answer] = all(walker, '.carried code');
-  const [head, ...limbs] = all(walker, 'svg > *');
-  const match = 'match' in cells[3].dataset;
+  const figure = cells[3].querySelector<HTMLElement>('.walker')!;
+  const [carried, person] = figure.children as unknown as HTMLElement[];
+  const [byte, answer] = all(carried, 'code');
+  const result = cells[3].querySelector<HTMLElement>('.told code')!;
+  const move = walker('match' in cells[3].dataset);
+  const unit = box(person).height / 256;
   const foot = box(cells[3]).bottom;
   const heights = cells.map((cell) => box(cell).bottom - foot);
-  // Where the words lie across both lanes, the walker is out of sight while it passes them.
+  // Where the words lie across both lanes, he is out of sight while he passes them.
   const across = box(floors[3].querySelector('.head')!).bottom <= box(cells[3]).top;
-  const turn = (el: Element, rotation: number, at: number, duration: number) =>
-    tl.to(el, { rotation, svgOrigin: '126.8 168.2', duration, ease: 'sine.inOut' }, at);
 
-  tl.fromTo(walker, { opacity: 0, y: heights[0] - (across ? 10 : 20) }, { opacity: 1, y: heights[0], duration: beat * 0.4, ease: 'power2.out' }, t);
+  const [from, to] = [box(answer), box(result)];
+  const load = (rig: Rig) => (Math.max(hand(rig, 0)[1], hand(rig, 1)[1]) - 19) * unit;
+  const held = load(move(3.5));
+  act(tl, person, move, t, beat, (rig, at) => {
+    const above = 18 * (1 - Math.min(1, at / 0.17) ** 2);
+    carried.style.transform = `translateY(${((at < 3.5 ? load(rig) : held) - above).toFixed(2)}px)`;
+  }, () => (carried.style.transform = ''));
+  fade(tl, figure, 0, 1, t, beat * 0.12);
+  gsap.set(figure, { opacity: 0, y: heights[0] });
   gsap.set(answer, { opacity: 0 });
   cells.forEach((cell, i) => {
     const at = t + i * beat;
     if (i) {
-      tl.fromTo(walker, { y: heights[i - 1] }, { y: heights[i], duration: beat * 0.42, ease: 'power2.inOut', immediateRender: false }, at - beat * 0.1);
+      tl.fromTo(figure, { y: heights[i - 1] }, { y: heights[i], duration: beat * 0.18, ease: drop, immediateRender: false }, at + beat * 0.02);
       if (across) {
-        fade(tl, walker, 1, 0, at - beat * 0.06, beat * 0.08);
-        fade(tl, walker, 0, 1, at + beat * 0.24, beat * 0.08);
+        fade(tl, figure, 1, 0, at + beat * 0.04, beat * 0.05);
+        fade(tl, figure, 0, 1, at + beat * 0.18, beat * 0.06);
       }
-      limbs.forEach((limb, k) => {
-        const swing = [26, 0, 13, -13][k];
-        if (!swing) return;
-        turn(limb, swing, at - beat * 0.1, beat * 0.2);
-        turn(limb, 0, at + beat * 0.12, beat * 0.2);
-      });
     }
-    tl.from(cell.querySelector('.told'), { opacity: 0, x: 10, duration: beat * 0.3, ease: 'power2.out' }, at + beat * 0.36);
+    if (i < 3) tl.from(cell.querySelector('.told'), { opacity: 0, x: 12, duration: beat * 0.34, ease: 'power3.out' }, at + beat * 0.26);
   });
-  fade(tl, byte, 1, 0, t + beat * 2.4, beat * 0.14);
-  fade(tl, answer, 0, 1, t + beat * 2.5, beat * 0.14);
-  fade(tl, answer, 1, 0, t + beat * 3.36, beat * 0.2);
-
-  const end = t + beat * 3.4;
-  if (match) turn(limbs[0], 34, end, beat * 0.4);
-  else {
-    turn(limbs[1], 24, end, beat * 0.4);
-    tl.to(head, { x: 8, y: 7, duration: beat * 0.4, ease: 'sine.inOut' }, end);
-  }
+  // The byte turns over and is the answer.
+  const turn = t + beat * 2.62;
+  tl.fromTo(byte, { scaleY: 1 }, { scaleY: 0, duration: beat * 0.1, ease: 'power1.in' }, turn);
+  fade(tl, byte, 1, 0, turn + beat * 0.1, 0.0001);
+  fade(tl, answer, 0, 1, turn + beat * 0.1, 0.0001);
+  // Drawn at its last size from the start, so it is sharp when it gets there.
+  const small = parseFloat(getComputedStyle(byte).fontSize) / parseFloat(getComputedStyle(result).fontSize);
+  gsap.set(answer, { scale: small, transformOrigin: '50% 100%' });
+  tl.fromTo(answer, { scaleY: 0 }, { scaleY: small, duration: beat * 0.12, ease: 'power1.out' }, turn + beat * 0.1);
+  // He hands it over, and it is as large as it matters.
+  const given = t + beat * 3.5;
+  const go = { duration: beat * 0.34, immediateRender: false };
+  tl.fromTo(answer, { x: 0, scaleX: small }, { x: to.left + to.width / 2 - from.left - from.width / 2, scaleX: 1, ...go, ease: 'power1.inOut' }, given);
+  tl.fromTo(answer, { y: 0, scaleY: small }, { y: to.bottom - from.bottom - held, scaleY: 1, ...go, ease: drop }, given);
+  fade(tl, answer, 1, 0, given + beat * 0.34, 0.0001);
+  fade(tl, result, 0, 1, given + beat * 0.34, 0.0001);
+  gsap.set(result, { opacity: 0 });
 }
-
-/** Where the 0 and the x stand while they are still two characters. */
-const BESIDE = { x: -92, y: 121, scaleX: 1.1, scaleY: 1.36, transformOrigin: '50% 50%' };
-const FEET = '126.8 251';
 
 function found(tl: Timeline, part: HTMLElement, t: number, cell?: Element) {
   const flight = part.querySelector<HTMLElement>('.found')!;
   const name = flight.querySelector<HTMLElement>('.found-name')!;
   const [mark, six, gap, three] = [...name.children] as HTMLElement[];
   const [letter, x] = [...gap.children];
-  const [head, ...limbs] = [...mark.children];
   const digits = [six, three];
   const seats = digits.map(box);
   const advance = seats[0].width;
@@ -215,7 +254,7 @@ function found(tl: Timeline, part: HTMLElement, t: number, cell?: Element) {
   // Room for the 0 while it stands beside the x.
   const aside = advance * 0.5;
   tl.fromTo(name, { x: advance * 0.5 + aside }, { x: aside, duration: 0.26, ease: 'power3.inOut' }, t + 0.5);
-  tl.to(name, { x: 0, duration: 0.26, ease: 'power2.inOut' }, t + 1.2);
+  tl.to(name, { x: 0, duration: 0.42, ease: 'sine.inOut' }, t + 1.2);
   tl.fromTo(three, { x: -advance }, { x: 0, duration: 0.26, ease: 'power3.inOut' }, t + 0.5);
   if (cell) {
     const from = box(cell.lastElementChild!);
@@ -223,7 +262,10 @@ function found(tl: Timeline, part: HTMLElement, t: number, cell?: Element) {
     tl.fromTo(flight, { opacity: 0 }, { opacity: 1, duration: 0.0001 }, t);
     digits.forEach((digit, k) => {
       const start = from.left + from.width * (0.25 + 0.5 * k) - (seats[k].left + advance + aside);
-      tl.fromTo(digit, { x: start, y: lift, scale: from.width / (advance * 2) }, { x: k ? -advance : 0, y: 0, scale: 1, duration: 0.42, ease: 'power3.inOut' }, t);
+      // It comes off the page before it travels, so the way over is an arc.
+      tl.fromTo(digit, { scale: from.width / (advance * 2) }, { scale: 1, duration: 0.4, ease: 'power2.inOut' }, t);
+      tl.fromTo(digit, { y: lift }, { y: 0, duration: 0.4, ease: 'power2.inOut' }, t);
+      tl.fromTo(digit, { x: start }, { x: k ? -advance : 0, duration: 0.38, ease: 'power3.inOut' }, t + 0.04);
     });
     tl.fromTo(mark, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.14, ease: 'power2.out' }, t + 0.36);
   }
@@ -235,8 +277,7 @@ function found(tl: Timeline, part: HTMLElement, t: number, cell?: Element) {
   tl.to(code, { opacity: 1, duration: 0.14 }, t + 1.02);
   fade(tl, x, 0, 1, t + 1.07, 0.1);
   gsap.set([letter, x], { opacity: 0 });
-  tl.fromTo(limbs, { scale: 0.78, svgOrigin: FEET }, { scale: 1, svgOrigin: FEET, duration: 0.26, ease: 'power2.inOut' }, t + 1.2);
-  tl.fromTo(head, BESIDE, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.26, ease: 'power2.inOut' }, t + 1.2);
+  act(tl, mark, climb, t + 1.14, 0.52);
 }
 
 function sieve(part: HTMLElement) {
@@ -253,8 +294,13 @@ function sweep(tl: Timeline, part: HTMLElement, t: number, long: number) {
   const cells = all(part, '[data-byte]');
   const one = long / 24;
   const digits = cells.map((cell) => cell.lastElementChild!);
+  const [found] = digits.splice(KEY, 1);
   const dots = cells.map((cell) => cell.firstElementChild!);
-  fade(tl, digits, 1, 0, t, one, { amount: long - one });
+  // Each number closes into the dot it leaves behind. One does not.
+  tl.fromTo(digits, { opacity: 1, scale: 1 }, { opacity: 0, scale: 0.3, duration: one, stagger: { amount: long - one }, ease: 'power1.in', immediateRender: false }, t);
+  const met = t + (KEY / 256) * (long - one);
+  tl.fromTo(found, { scale: 1 }, { scale: 1.6, duration: one * 1.5, ease: 'power2.out', immediateRender: false }, met);
+  tl.fromTo(found, { scale: 1.6 }, { scale: 1, duration: one * 3, ease: 'power2.inOut', immediateRender: false }, met + one * 2);
   fade(tl, dots, 0, 1, t + one / 2, one / 2, { amount: long - one });
   gsap.set(digits, { opacity: 1 });
   gsap.set(dots, { opacity: 0 });
@@ -282,7 +328,7 @@ export function reading(root: HTMLElement, pinned: boolean) {
       drive(c, third.querySelector('.sieve')!, { from: 0.6, to: 0.55 }, test);
       const d = paused();
       found(d, third, 0);
-      drive(d, third.querySelector('.found')!, { from: 0.92, to: 0.7 });
+      drive(d, third.querySelector('.found')!, { from: 0.86, to: 0.62 });
       return;
     }
 

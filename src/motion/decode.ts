@@ -69,23 +69,29 @@ export function decode(heading: HTMLElement, { from = 0.95, to = 0.56, room = 0 
     chars.forEach((place, i) => {
       column = i && line(place) !== line(chars[i - 1]) ? 0 : column;
       const byte = piece('lead-byte', hex(place.char));
-      const start = 0.16 + (i / chars.length) * 0.56;
+      const start = 0.14 + (i / chars.length) * 0.58;
       const middle = place.top - home.top + place.height / 2;
+      const lift = Math.min(26, place.height * 0.36);
       gsap.set(byte, { xPercent: -50, yPercent: -50, x: (column++ + 0.5) * cell, y: middle });
       layer.append(byte);
+      // The row makes room while it waits.
+      const early = Math.max(0.02, start - 0.24);
+      const x = place.left - home.left;
+      timeline!.to(byte, { x: x + place.width / 2, duration: start + 0.1 - early, ease: 'sine.inOut' }, early);
       if (place.char === ' ') {
-        timeline!.to(byte, { opacity: 0, scale: 0.5, duration: 0.1, ease: 'none' }, start);
+        timeline!.to(byte, { opacity: 0, scale: 0.5, duration: 0.06, ease: 'none' }, start);
         return;
       }
       const letter = piece('lead-letter', place.char);
-      const x = place.left - home.left;
-      gsap.set(letter, { left: x, top: place.top - home.top, scale: 0.24, opacity: 0 });
+      gsap.set(letter, { left: x, top: place.top - home.top, y: -lift * 0.3, scale: 0.3, opacity: 0 });
       layer.append(letter);
+      // Then each byte hops onto its own place, and only there opens into the letter.
       timeline!
-        .to(byte, { x: x + place.width / 2, duration: 0.12, ease: 'power2.inOut' }, start)
-        .to(byte, { scale: 1.5, opacity: 0, duration: 0.07, ease: 'power1.in' }, start + 0.05)
-        .to(letter, { opacity: 1, duration: 0.05, ease: 'none' }, start + 0.07)
-        .to(letter, { scale: 1, duration: 0.12, ease: 'power3.out' }, start + 0.07);
+        .to(byte, { y: middle - lift, duration: 0.05, ease: 'power2.out' }, start)
+        .to(byte, { y: middle, duration: 0.06, ease: 'power2.in' }, start + 0.05)
+        .to(byte, { scale: 1.7, opacity: 0, duration: 0.03, ease: 'none' }, start + 0.09)
+        .to(letter, { opacity: 1, duration: 0.03, ease: 'none' }, start + 0.09)
+        .to(letter, { scale: 1, y: 0, duration: 0.13, ease: 'power3.out' }, start + 0.09);
     });
     show(progress);
   };

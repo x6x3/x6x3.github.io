@@ -3,8 +3,8 @@ import { follow } from '../motion/scroll';
 
 /** How much larger the first window has to be for its chip to fill the frame. */
 const CLOSE = 10.2;
-/** Below this the chip no longer reaches the frame's sides. */
-const EDGE = 9.9;
+/** Below this the chip leaves a real strip at the frame's sides, not a hairline. */
+const EDGE = 9.8;
 /** Centre of the chip and of the window, in units of the window's width. */
 const LIFT = (332 - 219.5) / 1050;
 /** The same centre as a share of the picture. */
@@ -60,12 +60,12 @@ export function stage(el: HTMLElement) {
       gsap.set(chip, { transformOrigin: `50% ${(219.5 / 664) * 100}%` });
       gsap.set(pictures[0], { opacity: 0 });
       pull();
-      timeline.to(camera, { near: 0, duration: 0.36, ease: 'power1.inOut', onUpdate: pull }, 0);
+      timeline.to(camera, { near: 0, duration: 0.37, ease: 'sine.inOut', onUpdate: pull }, 0);
       timeline.set(pictures[0], { opacity: 1 }, 0.3);
       timeline.to(chip, { opacity: 0, duration: 0.05, ease: 'none' }, 0.33);
       // The board without its words comes back for a moment, so the two windows' text never overlaps.
       if (starts.length > 1) timeline.to(chip, { opacity: 1, duration: 0.035, ease: 'none' }, starts[1] - 0.035);
-      if (views[1]) timeline.to(camera, { close: 1, duration: 0.07, ease: 'power1.inOut', onUpdate: pull }, starts[1]);
+      if (views[1]) timeline.to(camera, { close: 1, duration: 0.085, ease: 'power2.inOut', onUpdate: pull }, starts[1]);
     }
     if (cover) {
       timeline.fromTo(cover.firstElementChild, { scale: 1.25, svgOrigin: '128 128' }, { scale: 0.4, svgOrigin: '128 128', duration: 0.3, ease: 'power1.inOut' }, 0);
@@ -83,9 +83,9 @@ export function stage(el: HTMLElement) {
       };
       if (view) {
         place();
-        timeline.to(pan, { at: 1, duration: 0.13, ease: 'power1.inOut', onUpdate: () => place() }, Math.min(0.86, at + 0.15));
+        timeline.to(pan, { at: 1, duration: 0.13, ease: 'sine.inOut', onUpdate: () => place() }, Math.min(0.86, at + 0.15));
       }
-      if (i % 2 === 0) timeline.fromTo(picture, { opacity: 0 }, { opacity: 1, duration: 0.045, ease: 'none' }, at + (chip && view ? 0.07 : 0));
+      if (i % 2 === 0) timeline.fromTo(picture, { opacity: 0 }, { opacity: 1, duration: 0.045, ease: 'none' }, at + (chip && view ? 0.08 : 0));
       else {
         // A bar of glass wipes the next window over the last one, with the seam under its middle.
         const half = 6.5;
@@ -99,7 +99,7 @@ export function stage(el: HTMLElement) {
           gsap.set(glass, { opacity: Math.min(1, Math.max(0, (50 - half - Math.abs(wipe.at - 50)) / 5)) });
         };
         move();
-        timeline.to(wipe, { at: 100 + half, duration: 0.17, ease: 'power1.inOut', onUpdate: move }, at);
+        timeline.to(wipe, { at: 100 + half, duration: 0.17, ease: 'sine.inOut', onUpdate: move }, at);
       }
     });
   });

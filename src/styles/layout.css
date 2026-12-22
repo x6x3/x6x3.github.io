@@ -20,9 +20,10 @@
   pointer-events: none;
 }
 
-.site-header[data-away] .site-bar {
+.site-header[data-away] .site-bar:not([data-glass]) {
+  opacity: 0;
   transform: translateY(calc(-1 * var(--bar) - 8px));
-  transition: transform 260ms var(--arrive);
+  transition: transform 260ms var(--arrive), opacity 160ms;
 }
 
 .site-bar {
@@ -31,10 +32,13 @@
   align-items: center;
   justify-content: space-between;
   padding-top: calc(var(--bar) - 52px);
+}
+
+.site-bar:not([data-glass]) {
   transition: transform 480ms var(--arrive);
 }
 
-.site-bar > * {
+.site-bar > :not(.glass-body) {
   pointer-events: auto;
 }
 
@@ -60,7 +64,17 @@
   margin-top: 7px;
 }
 
+/* On a phone the two are close enough to run together. */
 @media (max-width: 599.98px) {
+  .site-bar {
+    gap: 8px;
+  }
+
+  .site-nav {
+    flex: 1;
+    justify-content: space-between;
+  }
+
   .site-bar .glass-label {
     justify-content: center;
     width: 52px;
@@ -243,6 +257,12 @@
 .trail g {
   stroke: #7c8088;
   stroke-width: 5;
+}
+
+/* A layer of its own for a figure that moves: without one Safari leaves traces of it. */
+.watch,
+.sitter {
+  will-change: transform;
 }
 
 .runner {

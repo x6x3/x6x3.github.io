@@ -6,22 +6,33 @@ import { Person } from '../mark/Person';
 import { Icon } from './Icon';
 import { useWave } from './useWave';
 
-const seated = { dip: 0.2, back: 22, legs: 9 };
-
 export function Footer() {
-  const [figure, wave] = useWave(SIT, seated);
+  const [figure, wave] = useWave(SIT);
 
+  // Once his moves are here he is not seated yet: he comes down when the button is in view.
   useEffect(() => {
+    const person = figure.current!;
+    let left = false;
     const observer = new IntersectionObserver(
       ([{ isIntersecting }]) => {
         if (!isIntersecting) return;
         observer.disconnect();
+        if (person.style.visibility) person.animate({ opacity: [0, 1] }, 90);
+        person.style.visibility = '';
         wave();
       },
-      { threshold: 1 },
+      { threshold: 0.6 },
     );
-    observer.observe(figure.current!);
-    return () => observer.disconnect();
+    import('../mark/moves').then(() => {
+      if (left || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (person.getBoundingClientRect().top > innerHeight) person.style.visibility = 'hidden';
+      observer.observe(person);
+    }, () => {});
+    return () => {
+      left = true;
+      person.style.visibility = '';
+      observer.disconnect();
+    };
   }, [figure, wave]);
 
   return (

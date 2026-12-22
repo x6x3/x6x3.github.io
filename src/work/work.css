@@ -181,13 +181,6 @@
   border-radius: 999px;
 }
 
-/* White lies behind it on both sides, so both edges need a shade. */
-.stage[data-live] .wiper .glass-top .glass-light {
-  box-shadow:
-    inset 16px 0 22px -18px rgb(0 0 0 / 0.2),
-    inset -16px 0 22px -18px rgb(0 0 0 / 0.26);
-}
-
 .stage[data-live] .views {
   display: grid;
   grid-row: 2;

@@ -1,5 +1,8 @@
 import { KEY, instructions } from '../content/machine';
 
+/** The figure without the empty sides of its square, where it stands in for a character. */
+export const NARROW = '40 0 184 256';
+
 export const hex = (n: number, digits = 2) => n.toString(16).padStart(digits, '0');
 
 /** The three instructions, carried out one after the other on a byte that was zero-extended into w0. */

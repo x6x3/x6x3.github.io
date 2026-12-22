@@ -354,6 +354,7 @@
   width: 100%;
   height: calc(var(--walker) * 1.4);
   overflow: visible;
+  will-change: transform;
 }
 
 .carried {
@@ -368,7 +369,7 @@
 
 [data-live] .carried {
   position: absolute;
-  bottom: calc(100% + 4px);
+  bottom: 100%;
   left: 0;
   display: grid;
   width: 100%;
@@ -380,6 +381,14 @@
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.2;
+}
+
+.carried code + code {
+  position: absolute;
+  bottom: 0;
+  font-size: 2.5rem;
+  font-weight: inherit;
+  line-height: 1;
 }
 
 /* 256 bytes */
@@ -563,17 +572,14 @@
   line-height: 0.86;
 }
 
+/* Its box has room for the 0 where it starts, and a layer of its own: Safari leaves traces of what moves without one. */
 .found-mark {
   flex: none;
-  width: 0.82em;
+  width: 1.176em;
   height: 1.14em;
-  margin-right: 0.08em;
+  margin: 0 0.08em 0 -0.356em;
   overflow: visible;
-}
-
-.found-mark > * {
-  stroke-width: 0.098em;
-  vector-effect: non-scaling-stroke;
+  will-change: transform;
 }
 
 .found-gap {
@@ -753,7 +759,7 @@
   content: '';
 }
 
-.tongues[data-live='pin'] .tongues-bytes::before {
+.tongues[data-live] .tongues-bytes::before {
   content: none;
 }
 

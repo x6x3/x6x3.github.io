@@ -1,8 +1,9 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { KEY, instructions, opens } from '../content/machine';
 import { reading, type practice } from '../content/public';
-import { Figure } from './Figure';
 import { GlassPanel } from '../glass';
+import { WAVE } from '../mark/geometry';
+import { Person } from '../mark/Person';
 import { character, compare, hex, run, step, summary } from './model';
 import { useLoupe } from './useLoupe';
 import { grid } from './words';
@@ -133,7 +134,7 @@ export function Tools({ of, pace }: { of: (typeof practice)[number]; pace: CSSPr
       </div>
       <div className="found" data-calm>
         <p className="found-name" translate="no" role="img" aria-label="0x6x3">
-          <Figure className="found-mark" />
+          <Person pose={WAVE} view="-40 0 264 256" weight={22} className="found-mark" />
           <span aria-hidden="true">6</span>
           <span className="found-gap" aria-hidden="true">
             <span>c</span>

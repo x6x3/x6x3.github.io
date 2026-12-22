@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { Pose } from '../mark/geometry';
-import type { Manner } from '../mark/moves';
+import type { Rig } from '../mark/rig';
 
-/** A figure that waves once when asked, and finishes one wave before it starts another. */
-export function useWave(rest: Pose, manner?: Manner) {
+/** A figure that makes its one move when asked, and finishes it before it starts again. */
+export function useWave(rest: Pose | Rig) {
   const ref = useRef<SVGSVGElement>(null);
   const motion = useRef<{ isActive: () => boolean; kill: () => void }>(null);
 
@@ -11,8 +11,8 @@ export function useWave(rest: Pose, manner?: Manner) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const moves = await import('../mark/moves').catch(() => null);
     if (!moves || !ref.current || motion.current?.isActive()) return;
-    motion.current = moves.wave(ref.current, rest, manner);
-  }, [rest, manner]);
+    motion.current = moves.move(ref.current, rest);
+  }, [rest]);
 
   useEffect(() => () => motion.current?.kill(), []);
 

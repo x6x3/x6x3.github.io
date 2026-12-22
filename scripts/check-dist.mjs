@@ -31,6 +31,7 @@ expect(existsSync(path.join(dist, '404.html')), '404.html is missing');
 for (const f of files) expect(!f.endsWith('.map'), `${f}: source map in the build`);
 
 const images = new Set(), critical = new Set(), styles = new Set();
+let inline = '';
 for (const page of pages) {
   const html = read(page).replace(/<!--[\s\S]*?-->/g, '');
   const tags = html.match(/<[a-z][^>]*>/gi) ?? [];
@@ -60,6 +61,7 @@ for (const page of pages) {
       if (file && /^<(img|source)/i.test(tag)) images.add(file);
     }
   }
+  if (page === 'index.html') inline = [...html.matchAll(/<style>([^]*?)<\/style>/g)].map(([, css]) => css).join('');
   for (const tag of named('link')) {
     const href = attr(tag, 'href'), rel = attr(tag, 'rel');
     if (rel === 'canonical') { expect(href === `${site}/`, `${page}: canonical is ${href}`); continue; }
@@ -102,7 +104,7 @@ const gzip = list => [...list].reduce((n, f) => n + gzipSync(readFileSync(path.j
 const later = files.filter(f => f.endsWith('.js') && !critical.has(f));
 const poster = Math.max(0, ...[...images].map(f => statSync(path.join(dist, f)).size / 1024));
 for (const [name, size, limit] of [
-  ['Critical JS', gzip(critical), 100], ['CSS', gzip(styles), 30],
+  ['Critical JS', gzip(critical), 100], ['CSS', gzip(styles) + gzipSync(inline).length / 1024, 30],
   ['Deferred JS', gzip(later), 400], ['Largest image', poster, 180],
 ]) {
   console.log(`${name.padEnd(14)} ${size.toFixed(1).padStart(6)} / ${limit} KiB`);
