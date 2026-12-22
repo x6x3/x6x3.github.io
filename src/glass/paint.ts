@@ -76,7 +76,7 @@ export function createPainter(changed: () => void) {
     blocks = [];
     const walk = (parent: Element, clip: Element | null) => {
       for (const el of parent.children) {
-        if (el.matches('script, style, [data-glass-skip]') || (el instanceof SVGSVGElement && !el.clientWidth)) continue;
+        if (el.matches('script, style, .sr, [data-glass-skip]') || (el instanceof SVGSVGElement && !el.clientWidth)) continue;
         let block = known.get(el) ?? null;
         if (!block) {
           block = read(el, clip);

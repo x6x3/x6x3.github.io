@@ -31,7 +31,7 @@ export function useStage(ref: RefObject<HTMLElement | null>) {
       el.dataset.live = '';
       if (!fits(el)) return rest();
       const now = turn;
-      const motion = await import('../motion/stage').catch(() => null);
+      const motion = await import('./stage').catch(() => null);
       if (now !== turn) return;
       if (motion) stop = motion.stage(el);
       else rest();

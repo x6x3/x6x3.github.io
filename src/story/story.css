@@ -2,8 +2,9 @@
 .reading {
   --quiet: #85898f;
   --hair: rgb(243 244 245 / 0.16);
-  --byte: clamp(0.9375rem, 4.4vw, 1.75rem);
-  --code: clamp(0.8125rem, 0.62rem + 0.75vw, 1.0625rem);
+  /* The caps in vw only matter to readers with larger browser text: twelve pairs keep their gaps, and code its lines. */
+  --byte: min(clamp(0.9375rem, 4.4vw, 1.75rem), 4.7vw);
+  --code: min(clamp(0.8125rem, 0.62rem + 0.75vw, 1.0625rem), 4.2vw);
   --clear-bar: calc(var(--bar, 72px) + 24px);
 }
 
@@ -75,6 +76,10 @@
 }
 
 .source .run {
+  white-space: nowrap;
+}
+
+.source .sum {
   white-space: nowrap;
 }
 
@@ -186,8 +191,8 @@
 }
 
 .decode {
-  --mem: clamp(1.25rem, 6.2vw, 2.5rem);
-  --ins: clamp(0.9375rem, 4.7vw, 1.625rem);
+  --mem: min(clamp(1.25rem, 6.2vw, 2.5rem), 6.4vw);
+  --ins: min(clamp(0.9375rem, 4.7vw, 1.625rem), 4.8vw);
 }
 
 .decode ol {
@@ -304,7 +309,7 @@
 
 .cell code {
   color: var(--body);
-  font-size: clamp(0.8125rem, 3.7vw, 1rem);
+  font-size: min(clamp(0.8125rem, 3.7vw, 1rem), 4.2vw);
 }
 
 .cell[data-match] code {
@@ -382,7 +387,7 @@
   display: grid;
   width: 100%;
   max-width: 600px;
-  font-size: clamp(0.75rem, 0.6rem + 0.62vw, 0.9375rem);
+  font-size: min(clamp(0.75rem, 0.6rem + 0.62vw, 0.9375rem), var(--digit, 3.75vw));
   line-height: 1;
 }
 
@@ -399,7 +404,8 @@
   border-radius: 28%;
   color: var(--heading);
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -448,6 +454,42 @@
   }
 }
 
+.sieve {
+  position: relative;
+}
+
+.loupe {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms ease-out, visibility 0s 120ms;
+}
+
+.loupe[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 90ms ease-out;
+}
+
+.loupe .glass {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 64px;
+  border-radius: 999px;
+}
+
+.loupe code {
+  color: var(--heading);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
 .trial {
   margin: 20px 0 0;
   font-size: 1rem;
@@ -462,6 +504,13 @@
   border-top: 1px solid var(--hair);
 }
 
+@media (max-width: 19em) {
+  .trial > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
 .trial dt {
   color: var(--heading);
   font-size: 0.9375rem;
@@ -470,6 +519,21 @@
 .trial dd {
   margin: 0;
   color: var(--dim);
+}
+
+/* Room for the longer of the two answers, so nothing below moves when a byte gets through. */
+.trial dd {
+  display: grid;
+}
+
+.trial dd > *,
+.trial > :nth-child(2) dd::before {
+  grid-area: 1 / 1;
+}
+
+.trial > :nth-child(2) dd::before {
+  visibility: hidden;
+  content: '0x00 is not 0x63, so Z is 0.';
 }
 
 .trial[data-match] dd {
@@ -543,6 +607,7 @@
   }
 
   .tongues:not([data-live='pin']) .sources {
+    --code: min(clamp(0.8125rem, 0.62rem + 0.75vw, 1.0625rem), 2.2vw);
     padding-block: 0 64px;
     gap: clamp(72px, var(--screen) * 0.2, 128px);
   }
@@ -558,7 +623,17 @@
   }
 
   .tongues:not([data-live='pin']) .bytes {
-    font-size: clamp(0.9375rem, 1.6vw, 1.375rem);
+    font-size: min(clamp(0.9375rem, 1.6vw, 1.375rem), 2vw);
+  }
+
+  /* The bytes come out of the row above, over its shade. */
+  .reading[data-live='flow'] .decode {
+    position: relative;
+    z-index: 2;
+  }
+
+  .bytes-grid {
+    --digit: 1.9vw;
   }
 
   .reading:not([data-live='pin']) .part {
@@ -581,8 +656,8 @@
 
 @media (min-width: 800px) {
   .decode {
-    --mem: clamp(1.375rem, 2.6vw, 2.5rem);
-    --ins: clamp(1.125rem, 1.9vw, 1.625rem);
+    --mem: min(clamp(1.375rem, 2.6vw, 2.5rem), 2.8vw);
+    --ins: min(clamp(1.125rem, 1.9vw, 1.625rem), 2.4vw);
   }
 
 }
@@ -775,6 +850,12 @@
 }
 
 @media (forced-colors: active) {
+  .tongues,
+  .reading {
+    --quiet: CanvasText;
+    --hair: CanvasText;
+  }
+
   .bytes-grid i {
     background: CanvasText;
   }
@@ -796,6 +877,18 @@
 
   .tongues-bytes::before {
     content: none;
+  }
+
+  .bytes-grid [data-byte] {
+    color: var(--dim);
+  }
+
+  .bytes-grid [data-byte] > span {
+    opacity: 1 !important;
+  }
+
+  .bytes-grid i {
+    display: none;
   }
 
   .found,

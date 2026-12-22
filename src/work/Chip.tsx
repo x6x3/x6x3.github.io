@@ -1,4 +1,4 @@
-import { releases } from '../content/public';
+import { releases } from '../content/releases';
 
 /** The middle of Wipey's first window, redrawn to stay sharp while it fills the frame. Units are those of the 1050 px picture. */
 const W = releases[0].mark;

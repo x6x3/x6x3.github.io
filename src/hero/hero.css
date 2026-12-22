@@ -38,7 +38,7 @@
   position: absolute;
   inset: -4% -22%;
   pointer-events: none;
-  animation: appear 300ms var(--wait, 600ms) ease-out both;
+  animation: appear 300ms var(--wait, 440ms) ease-out both;
 }
 
 .hero-still img {

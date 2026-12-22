@@ -35,7 +35,7 @@ export function Header({ hasWork }: { hasWork: boolean }) {
           onFocus={(e) => e.target.matches(':focus-visible') && wave()}
         >
           <Person ref={figure} pose={WAVE} />
-          <span>{handle}</span>
+          <span translate="no">{handle}</span>
         </GlassLink>
         <GlassGroup as="nav" className="site-nav" aria-label="Main" current={current}>
           {sections.slice(0, hasWork ? 3 : 2).map(({ id, label }, i) => (

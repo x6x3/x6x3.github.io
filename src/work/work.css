@@ -1,0 +1,534 @@
+.work {
+  padding-block: var(--section) calc(var(--section) * 0.5);
+  scroll-margin-top: calc(-1 * var(--section));
+}
+
+.release {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px var(--gap);
+  margin-top: clamp(32px, 7vh, 64px);
+}
+
+.release + .release {
+  margin-top: var(--section);
+}
+
+.release-title,
+.named {
+  display: flex;
+  align-items: center;
+  gap: 0.28em;
+}
+
+.release-title {
+  font-size: min(clamp(2.5rem, 1.7rem + 3.2vw, 4.5rem), 18vw);
+}
+
+.release-title h3,
+.named h3 {
+  font-size: 1em;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.app-icon {
+  flex: none;
+  width: 0.98em;
+  height: 0.98em;
+  fill: var(--heading);
+}
+
+.app-icon rect {
+  fill: var(--graphite);
+}
+
+.release-copy,
+.release-foot {
+  max-width: 34rem;
+}
+
+.release-copy > p:first-child {
+  color: var(--heading);
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+}
+
+.release-role {
+  margin-top: 12px;
+  color: var(--dim);
+}
+
+.release-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin-top: 12px;
+}
+
+.release-links a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.release-links .icon {
+  flex: none;
+}
+
+:is(.frame, .single, .entry-show) img,
+.clip video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+/* Still pictures, one under the other, each beside or below its line. */
+.scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-block: 24px;
+}
+
+.views,
+.frame {
+  display: contents;
+}
+
+.views li {
+  color: var(--heading);
+  list-style: none;
+}
+
+.chip,
+.cover,
+.wiper {
+  display: none;
+}
+
+.scene li:nth-child(1) { grid-row: 1; }
+.scene picture:nth-of-type(1) { grid-row: 2; margin-bottom: 32px; }
+.scene li:nth-child(2) { grid-row: 3; }
+.scene picture:nth-of-type(2) { grid-row: 4; margin-bottom: 32px; }
+.scene li:nth-child(3) { grid-row: 5; }
+.scene picture:nth-of-type(3) { grid-row: 6; }
+.scene li:nth-child(4) { grid-row: 7; }
+.scene picture:nth-of-type(4) { grid-row: 8; }
+
+/* With motion: one frame that stays while the pictures pass through it. */
+.stage[data-live] {
+  height: calc(var(--screen) * var(--span));
+}
+
+.stage[data-live] .scene {
+  --shot: min(100%, (var(--screen) - var(--bar) - 15.5em) * var(--fit));
+  position: sticky;
+  top: 0;
+  grid-template-rows: repeat(2, max-content);
+  align-content: center;
+  justify-items: center;
+  height: var(--screen);
+  gap: clamp(20px, 4vh, 40px);
+  margin: 0;
+  padding-block: var(--bar) 16px;
+}
+
+.stage[data-live] .frame {
+  position: relative;
+  display: block;
+  grid-row: 1;
+  width: var(--shot);
+  aspect-ratio: var(--ratio);
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.stage[data-live][data-tall] .frame {
+  border-radius: clamp(18px, 2.4vw, 28px);
+}
+
+.stage[data-live] :is(picture, .chip, .cover) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.stage[data-live] picture {
+  overflow: hidden;
+}
+
+.stage[data-live] img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  transform: none;
+}
+
+.stage[data-live] .wiper {
+  position: absolute;
+  z-index: 1;
+  top: -30%;
+  left: 0;
+  display: block;
+  width: 13%;
+  height: 160%;
+  border-radius: 999px;
+}
+
+/* White lies behind it on both sides, so both edges need a shade. */
+.stage[data-live] .wiper .glass-top .glass-light {
+  box-shadow:
+    inset 16px 0 22px -18px rgb(0 0 0 / 0.2),
+    inset -16px 0 22px -18px rgb(0 0 0 / 0.26);
+}
+
+.stage[data-live] .views {
+  display: grid;
+  grid-row: 2;
+  gap: 0.75em;
+  justify-self: start;
+  max-width: 34rem;
+  margin: 0;
+  padding: 0;
+}
+
+.stage[data-live] li {
+  grid-row: auto;
+  transition: opacity 360ms var(--arrive);
+}
+
+.chip-tile {
+  fill: var(--page);
+}
+
+@media (min-width: 600px) and (max-height: 540px), (min-width: 900px) {
+  .release {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stage {
+    grid-column: 1 / -1;
+  }
+
+  .release-copy,
+  .release-foot {
+    grid-column: 2;
+  }
+
+  .release-title {
+    align-self: start;
+    margin-top: -0.18em;
+  }
+
+  .scene {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 48px var(--gap);
+    margin-block: 48px;
+  }
+
+  .scene li:nth-child(n),
+  .scene picture:nth-of-type(n) {
+    grid-column: 1;
+    grid-row: auto;
+    margin: 0;
+  }
+
+  .scene picture:nth-of-type(n) {
+    grid-column: 2;
+  }
+
+  .scene :is(li, picture):nth-of-type(1) { grid-row: 1; }
+  .scene :is(li, picture):nth-of-type(2) { grid-row: 2; }
+  .scene :is(li, picture):nth-of-type(3) { grid-row: 3; }
+  .scene :is(li, picture):nth-of-type(4) { grid-row: 4; }
+
+  .stage[data-live] .scene {
+    --shot: min(66vw, 900px, (var(--screen) - var(--bar) - 24px) * var(--fit));
+    grid-template-rows: max-content;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: stretch;
+    height: var(--screen);
+    margin: 0;
+  }
+
+  .stage[data-live] .frame {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .stage[data-live][data-tall] .scene {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stage[data-live] .views {
+    grid-row: 1;
+    grid-column: 1;
+    gap: 1.6em;
+    max-width: 19em;
+  }
+
+  .stage[data-live] li:nth-child(n) {
+    grid-row: auto;
+  }
+}
+
+/* On a phone a whole window is too small to read, so its picture comes closer inside the same frame. */
+@media (max-width: 599.98px) {
+  picture[data-near] {
+    display: block;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+
+  picture[data-near] img {
+    transform: scale(var(--k)) translate(var(--x), var(--y));
+    transform-origin: 0 0;
+  }
+}
+
+.cover {
+  background: var(--page);
+  fill: var(--heading);
+}
+
+/* A full scene with one picture, a video or none. */
+.single {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-block: 24px;
+}
+
+.single > p {
+  max-width: 34rem;
+  color: var(--heading);
+}
+
+[data-tall] :is(img, video) {
+  width: auto;
+  max-width: 100%;
+  max-height: min(76vh, 640px);
+  border-radius: clamp(18px, 2.4vw, 28px);
+}
+
+.clip {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.clip video {
+  background: var(--graphite);
+}
+
+.release > .read {
+  height: clamp(240px, 52vh, 520px);
+  margin-block: 24px;
+  font-size: clamp(0.875rem, 0.6rem + 0.9vw, 1.375rem);
+}
+
+/* The projects after the first. */
+.entry,
+.brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px var(--gap);
+  margin-top: var(--section);
+}
+
+.brief + .brief {
+  margin-top: calc(var(--section) * 0.6);
+}
+
+.named {
+  align-self: start;
+  font-size: var(--h2);
+}
+
+.brief .named {
+  font-size: clamp(1.5rem, 1.35rem + 0.6vw, 1.875rem);
+}
+
+.name {
+  position: relative;
+  min-width: 0;
+}
+
+.name h3 {
+  overflow-wrap: anywhere;
+}
+
+.name .lead-bytes {
+  font-size: 1em;
+  line-height: 1.1;
+}
+
+.entry-copy {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  max-width: 34rem;
+  color: var(--dim);
+}
+
+.entry-copy .entry-sentence {
+  color: var(--heading);
+}
+
+.entry .entry-sentence {
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+}
+
+.entry-copy .release-links {
+  margin-top: 0;
+}
+
+.entry-show {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+  min-width: 0;
+  margin-top: 12px;
+}
+
+.entry-show > p {
+  flex-basis: 100%;
+  color: var(--dim);
+  font-size: 1rem;
+}
+
+.uncover {
+  position: relative;
+  max-width: 100%;
+}
+
+.entry-show[data-pair] > .uncover {
+  flex: 0 1 calc(50% - 10px);
+}
+
+/* Bytes, and through the project's mark the words they are. */
+.read,
+.under {
+  overflow: hidden;
+  color: #565a61;
+  font: 400 0.9375rem/1.7 var(--mono);
+  font-variant-ligatures: none;
+}
+
+.read {
+  --cut: auto calc(92% * var(--grow, 1));
+  position: relative;
+  width: 100%;
+  height: clamp(220px, 44vh, 420px);
+}
+
+.read p {
+  font: inherit;
+  text-wrap: wrap;
+}
+
+.read > div {
+  position: absolute;
+  inset: 0;
+  color: var(--heading);
+  background: #26282c;
+  -webkit-mask: var(--shape) 50% 50% / var(--cut) no-repeat;
+  mask: var(--shape) 50% 50% / var(--cut) no-repeat;
+}
+
+/* Larger letters on the same grid of cells. */
+.read > div p {
+  position: relative;
+  left: 0.3ch;
+  font-size: 1.4em;
+  font-weight: 600;
+  line-height: calc(1.7 / 1.4);
+  letter-spacing: -0.172em;
+}
+
+.under {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+/* The names of all projects, once there are enough to look for one. */
+.work-index {
+  margin-top: 24px;
+}
+
+.work-index ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 8px 24px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.work-index li {
+  display: grid;
+}
+
+.work-index a {
+  justify-self: start;
+  min-height: 32px;
+}
+
+.work-index span {
+  color: var(--dim);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+@media (min-width: 600px) and (max-height: 540px), (min-width: 900px) {
+  .work-index {
+    width: calc(50% - var(--gap) / 2);
+    margin-top: calc(-1.02 * var(--h2));
+    margin-left: auto;
+  }
+
+  .single {
+    grid-column: 1 / -1;
+    margin-block: 48px;
+  }
+
+  .single[data-told] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--gap);
+    align-items: center;
+  }
+
+  .release > .read {
+    grid-column: 1 / -1;
+    margin-block: 48px;
+  }
+
+  .entry {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .entry-show {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+  .entry-show[data-pair] > .uncover {
+    flex: 0 1 auto;
+  }
+
+  .brief {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

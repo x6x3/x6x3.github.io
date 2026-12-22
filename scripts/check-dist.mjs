@@ -1,10 +1,12 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
+import sharp from 'sharp';
+import { releases, addresses, github } from './content.mjs';
 
 const dist = path.join(import.meta.dirname, '../dist');
 const site = 'https://x6x3.github.io';
-const allowed = new Set([`${site}/`, 'https://github.com/x6x3', 'https://github.com/x6x3/Wipey', `${site}/Wipey/`]);
+const allowed = new Set([`${site}/`, github, ...releases.flatMap(addresses)].map(address => new URL(address).href));
 
 const errors = [];
 const expect = (ok, message) => { if (!ok) errors.push(message); };
@@ -73,6 +75,22 @@ for (const page of pages) {
   }
 }
 
+for (const { title, views = [], video } of releases) {
+  for (const { src, width, height } of [...views, ...(video ? [video.still] : [])]) {
+    for (const type of ['avif', 'webp']) {
+      const file = path.join(dist, `${src}.${type}`);
+      if (!existsSync(file)) { errors.push(`${title}: ${src}.${type} is missing. scripts/new-project.mjs makes both kinds.`); continue; }
+      const real = await sharp(file).metadata();
+      expect(real.width === width && real.height === height, `${title}: ${src}.${type} is ${real.width} by ${real.height}, but the entry says ${width} by ${height}`);
+      expect(!real.exif && !real.xmp, `${title}: ${src}.${type} still carries camera or location data`);
+    }
+  }
+  if (!video) continue;
+  const file = path.join(dist, video.src);
+  if (!existsSync(file)) errors.push(`${title}: ${video.src} is missing`);
+  else expect(statSync(file).size <= 4 << 20, `${title}: ${video.src} is over 4 MB`);
+}
+
 for (const css of files.filter(f => f.endsWith('.css'))) {
   for (const [, , ref] of read(css).matchAll(/url\((["']?)(.*?)\1\)/g)) if (!ref.startsWith('#')) checkAsset(css, ref);
 }
@@ -84,7 +102,7 @@ const gzip = list => [...list].reduce((n, f) => n + gzipSync(readFileSync(path.j
 const later = files.filter(f => f.endsWith('.js') && !critical.has(f));
 const poster = Math.max(0, ...[...images].map(f => statSync(path.join(dist, f)).size / 1024));
 for (const [name, size, limit] of [
-  ['Critical JS', gzip(critical), 130], ['CSS', gzip(styles), 30],
+  ['Critical JS', gzip(critical), 100], ['CSS', gzip(styles), 30],
   ['Deferred JS', gzip(later), 400], ['Largest image', poster, 180],
 ]) {
   console.log(`${name.padEnd(14)} ${size.toFixed(1).padStart(6)} / ${limit} KiB`);

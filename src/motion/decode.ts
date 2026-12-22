@@ -1,7 +1,7 @@
 import { gsap } from './gsap';
 import { follow } from './scroll';
 
-const hex = (char: string) => [...new TextEncoder().encode(char)].map((byte) => byte.toString(16).padStart(2, '0')).join(' ');
+export const hex = (char: string) => [...new TextEncoder().encode(char)].map((byte) => byte.toString(16).padStart(2, '0')).join(' ');
 
 const piece = (className: string, text: string) => {
   const el = document.createElement('span');
@@ -28,7 +28,7 @@ function places(heading: HTMLElement) {
  * The heading itself stays in the page, takes over once the last letter has arrived, and is left alone
  * if it was already being read when this script came in.
  */
-export function decode(heading: HTMLElement) {
+export function decode(heading: HTMLElement, { from = 0.95, to = 0.56, room = 0 } = {}) {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const layer = document.createElement('div');
   layer.className = 'lead-bytes';
@@ -59,7 +59,8 @@ export function decode(heading: HTMLElement) {
     const line = ({ top }: { top: number }) => lines.indexOf(Math.round(top));
     const longest = Math.max(...lines.map((_, i) => chars.filter((c) => line(c) === i).length));
     const span = Math.max(...chars.map(({ left, width }) => left + width)) - home.left;
-    const cell = span / longest;
+    // A short name has space beside it, so its bytes need not be as small as its letters are narrow.
+    const cell = Math.max(span / longest, Math.min(room, (innerWidth - home.left - 24) / longest));
     layer.style.setProperty('--byte', `${Math.min(cell * 0.7, 26).toFixed(1)}px`);
     timeline = gsap.timeline({ paused: true });
     // Empty scroll at both ends: the bytes are seen whole first, and the sentence is still before it is read.
@@ -109,7 +110,7 @@ export function decode(heading: HTMLElement) {
     if (still.matches) return;
     heading.after(layer);
     sizes.observe(heading);
-    unfollow = follow(heading, show, { from: 0.95, to: 0.56 });
+    unfollow = follow(heading, show, { from, to });
   };
   start();
   still.addEventListener('change', start);

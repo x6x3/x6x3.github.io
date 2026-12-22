@@ -33,7 +33,7 @@ export function Footer() {
           <GlassLink href={links.github}>
             <Icon name="branch" />
             <span>
-              Code on GitHub <span className="handle">{handle}</span>
+              Code on GitHub <span className="handle" translate="no">{handle}</span>
             </span>
           </GlassLink>
         </div>

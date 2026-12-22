@@ -1,8 +1,9 @@
 import { useEffect, type RefObject } from 'react';
+import { settled } from './first';
 
 const saveData = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
-const whenIdle = (run: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 200 }) : setTimeout(run, 50));
+const whenIdle = (run: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 60 }) : setTimeout(run, 30));
 
 /** The still picture goes first on a slow line. */
 const pictured = (img: HTMLImageElement) =>
@@ -20,13 +21,14 @@ export function useLive(ref: RefObject<HTMLElement | null>) {
       const turn = ++run;
       stop?.();
       stop = undefined;
-      if (plain.matches || saveData()) return;
-      pictured(ref.current!.querySelector('img')!).then(() => import('./live')).then((live) => whenIdle(() => {
+      if (plain.matches || saveData()) return settled();
+      const code = import('./live');
+      pictured(ref.current!.querySelector('img')!).then(() => code).then((live) => whenIdle(() => {
         if (turn !== run) return;
         const hero = ref.current!;
         const [copy, box, still, host] = ['.hero-copy', '.hero-figure', '.hero-still', '.hero-live'].map((s) => hero.querySelector<HTMLElement>(s)!);
         stop = live.mountLive({ hero, copy, box, still, host });
-      }), () => {});
+      }), settled);
     };
 
     start();

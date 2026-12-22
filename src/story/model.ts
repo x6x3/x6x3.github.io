@@ -33,6 +33,7 @@ export const summary = (byte: number) => {
 export const parts = instructions.map(({ text }) => text.split(`0x${hex(KEY)}`));
 
 export type Token = { text: string; core: boolean };
+type Line = (string | Token[])[];
 
 const LEXEME = /\s+|"[^"]*"|0x\w+|\w+|==|::|->|[^\w\s]/g;
 const CORE = /^(x|0x\w+|\d+|==|\^|\*|\+|opens)$/;
@@ -40,7 +41,7 @@ const CORE = /^(x|0x\w+|\d+|==|\^|\*|\+|opens)$/;
 /** Lines of runs; a run holds the tokens between two spaces, so code wraps only where a space is. */
 export const layout = (source: string) =>
   source.split('\n').map((line) => {
-    const pieces: (string | Token[])[] = [];
+    const pieces: Line = [];
     for (const [text] of line.matchAll(LEXEME)) {
       if (!text.trim()) pieces.push(text);
       else {
@@ -52,6 +53,15 @@ export const layout = (source: string) =>
     }
     return pieces;
   });
+
+/** The sum is what the four versions share, so a narrow screen breaks the line around it and never inside it. */
+export function phrases(line: Line): Line[] {
+  const at = line.findIndex((piece, i) => Array.isArray(piece) && (line[i + 2] as Token[] | undefined)?.[0].text === '^');
+  if (at < 0) return [line];
+  const [x, end] = [line[at] as Token[], line.findIndex((piece) => Array.isArray(piece) && piece[0].text === '==')];
+  const cut = x.length - 2;
+  return [[...line.slice(0, at), x.slice(0, cut)], [x.slice(cut), ...line.slice(at + 1, end - 1)], [line[end - 1]], line.slice(end)];
+}
 
 export const tokens = (source: string) =>
   layout(source).flatMap((line) => line.flatMap((piece) => (typeof piece === 'string' ? [] : piece)));

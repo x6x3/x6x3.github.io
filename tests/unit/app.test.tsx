@@ -4,7 +4,8 @@ import { App } from '../../src/App';
 import type { Release } from '../../src/content/public';
 
 const entry = (slug: string, title: string): Release => ({
-  slug, title, sentence: `${title} does one thing.`, role: 'Wrote it.',
+  slug, title, kind: 'Tool', sentence: `${title} does one thing.`, role: 'Wrote it.',
+  platform: 'macOS', made: ['C'], status: 'source', cleared: '2026-01-31',
   url: `https://example.com/${slug}`, evidence: 'Its published notes.',
 });
 const ids = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
@@ -30,5 +31,18 @@ describe('App', () => {
     const html = renderToString(<App items={[entry('sample', 'Sample'), entry('sample-2', 'Sample')]} />);
     expect(html.match(/<article/g)).toHaveLength(2);
     expect(new Set(ids(html)).size).toBe(ids(html).length);
+  });
+
+  it('names the projects beside the heading once there are three', () => {
+    const items = ['one', 'two', 'three'].map((slug) => entry(slug, slug));
+    expect(renderToString(<App items={items.slice(0, 2)} />)).not.toContain('aria-label="Projects"');
+    const html = renderToString(<App items={items} />);
+    for (const { slug } of items) expect(html).toContain(`href="#work-${slug}"`);
+    for (const target of fragments(html)) expect(ids(html)).toContain(target);
+  });
+
+  it('says so when there is nothing to download', () => {
+    const items = [entry('one', 'One'), entry('two', 'Two'), { ...entry('three', 'Three'), status: 'released' as const }];
+    expect(renderToString(<App items={items} />).match(/there is no download/g)).toHaveLength(1);
   });
 });

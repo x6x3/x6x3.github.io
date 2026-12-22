@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { biography, languages, lead } from '../content/public';
 import { Icon } from './Icon';
+import { Prose } from './Prose';
 import { useReading } from './useReading';
 import { Watch } from './Watch';
 
@@ -50,7 +51,9 @@ export function About() {
           <Icon name="laptop" />
           <Icon name="terminal" />
         </span>
-        {languages}
+        <span>
+          <Prose>{languages}</Prose>
+        </span>
       </p>
     </section>
   );

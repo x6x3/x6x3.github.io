@@ -31,7 +31,7 @@ function Instruction({ at }: { at: number }) {
   const [before, after] = parts[at];
   return (
     <>
-      <code className="ins">
+      <code className="ins" translate="no">
         {before}
         {after !== undefined && <b className="key">0x{hex(KEY)}</b>}
         {after}
@@ -56,7 +56,7 @@ const Decode = () => (
     <ol>
       {instructions.map(({ bytes }, i) => (
         <li key={i}>
-          <code className="mem">
+          <code className="mem" translate="no">
             {bytes.map((b, k) => (
               <span key={k}>
                 <span className="b">{hex(b)}</span>{' '}
@@ -64,7 +64,7 @@ const Decode = () => (
             ))}
           </code>
           <Crossing />
-          <code className="enc">
+          <code className="enc" translate="no">
             {[...bytes].reverse().map((b, k) => (
               <span key={k}>
                 <span className="b">{hex(b)}</span>
@@ -91,7 +91,7 @@ const Trace = () => (
           <span className="head" role="rowheader">
             {at < 0 ? (
               <>
-                <code className="ins">w0</code>
+                <code className="ins" translate="no">w0</code>
                 <span className="means">{waits}</span>
               </>
             ) : (
@@ -103,14 +103,14 @@ const Trace = () => (
               {row === 3 && (
                 <span className="walker" aria-hidden="true">
                   <span className="carried">
-                    <code>0x{hex(byte)}</code>
-                    <code>{told[3].state}</code>
+                    <code translate="no">0x{hex(byte)}</code>
+                    <code translate="no">{told[3].state}</code>
                   </span>
                   <Figure />
                 </span>
               )}
               <span className="told">
-                <code>{told[row].state}</code>
+                <code translate="no">{told[row].state}</code>
                 {told[row].says && <span>{told[row].says}</span>}
               </span>
             </span>

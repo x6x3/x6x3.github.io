@@ -5,7 +5,7 @@ import { BYTES, KEY, instructions, languages, opens } from '../../src/content/ma
 import { practice, reading } from '../../src/content/public';
 import { Languages } from '../../src/story/Languages';
 import { Reading } from '../../src/story/Reading';
-import { character, compare, hex, layout, run, shared, step, summary, tokens, word } from '../../src/story/model';
+import { character, compare, hex, layout, phrases, run, shared, step, summary, tokens, word } from '../../src/story/model';
 import { sent, told } from '../../src/story/words';
 
 const all = Array.from({ length: 256 }, (_, byte) => byte);
@@ -48,6 +48,17 @@ describe('the source', () => {
     for (const { source } of languages) {
       const lines = layout(source).map((line) => line.map((piece) => (typeof piece === 'string' ? piece : piece.map((t) => t.text).join(''))).join(''));
       expect(lines.join('\n')).toBe(source);
+    }
+  });
+
+  it('keeps the sum whole when a line breaks', () => {
+    for (const { source } of languages) {
+      const sums = layout(source).map(phrases).filter((all) => all.length > 1);
+      expect(sums).toHaveLength(1);
+      const [before, sum, , after] = sums[0].map((line) => line.map((piece) => (typeof piece === 'string' ? piece : piece.map((t) => t.text).join(''))).join(''));
+      expect(sum).toMatch(/^\(x \^ 0x2A\) &?\* 3 &?\+ 7\)?$/);
+      expect(after).toMatch(/^== 0xE2;?$/);
+      expect(source).toContain(`${before}${sum} ${after}`);
     }
   });
 

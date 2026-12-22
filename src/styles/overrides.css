@@ -19,6 +19,15 @@
 }
 
 @media (forced-colors: active) {
+  :root {
+    color-scheme: light dark;
+    --page: Canvas;
+    --graphite: Canvas;
+    --heading: CanvasText;
+    --body: CanvasText;
+    --dim: CanvasText;
+  }
+
   html {
     background: Canvas;
   }
@@ -33,6 +42,12 @@
   .trail g {
     color: CanvasText;
     stroke: CanvasText;
+  }
+
+  .read > div {
+    forced-color-adjust: none;
+    color: Canvas;
+    background: CanvasText;
   }
 
   .app-icon {
@@ -77,6 +92,10 @@
   .lead-bytes,
   .watch,
   .chip,
+  .cover,
+  .under,
+  .read,
+  .clip button,
   .sitter {
     display: none !important;
   }
@@ -85,7 +104,8 @@
     position: static;
   }
 
-  .about h2 {
+  .about h2,
+  .name h3 {
     opacity: 1 !important;
   }
 
@@ -102,6 +122,10 @@
     display: block;
     min-height: 0;
     padding-block: 24px 0;
+  }
+
+  .uncover > * {
+    clip-path: none !important;
   }
 
   .prose p,

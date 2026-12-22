@@ -15,6 +15,8 @@ const shapes = {
     </>
   ),
   page: <path d="M6.5 17.5 17.5 6.5M8.5 6.5h9v9" />,
+  play: <path d="M8 5.5v13l10.5-6.5Z" />,
+  pause: <path d="M8.5 5.5v13M15.5 5.5v13" />,
   top: <path d="M12 20V4.5M5.5 11 12 4.5 18.5 11" />,
   phone: <path d="M8.5 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM11 17.8h2" />,
   tablet: <path d="M5.5 3h13a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM10 17.8h4" />,

@@ -64,6 +64,16 @@ p {
   text-wrap: pretty;
 }
 
+/* Names that must not break. */
+.whole {
+  white-space: nowrap;
+}
+
+::selection {
+  color: var(--page);
+  background: var(--heading);
+}
+
 a {
   color: var(--heading);
 }

@@ -19,11 +19,15 @@ try {
   const server = await import(pathToFileURL(path.join(temp, 'entry-server.js')).href);
   server.validateReleases(server.releases);
 
-  await build({ root });
+  const { output } = await build({ root });
+  const figure = output.find(({ facadeModuleId }) => facadeModuleId?.endsWith('src/hero/live.ts'));
+  if (!figure) throw new Error('The figure has no file of its own in the build');
 
   const html = await readFile(page, 'utf8');
   if (!html.includes(slot)) throw new Error('dist/index.html has no empty #root');
-  await writeFile(page, html.replace(slot, () => `<div id="root">${server.render()}</div>`));
+  await writeFile(page, html
+    .replace(slot, () => `<div id="root">${server.render()}</div>`)
+    .replace('</head>', `  <link rel="modulepreload" crossorigin href="/${figure.fileName}">\n  </head>`));
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

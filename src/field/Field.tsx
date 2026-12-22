@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { figure } from '../hero/first';
 import './field.css';
 
 const saveData = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
@@ -24,6 +25,7 @@ export function Field() {
       stop = undefined;
       if (plain.matches || saveData()) return;
       whenIdle(async () => {
+        await Promise.race([figure, new Promise((late) => setTimeout(late, 3000))]);
         if (turn !== run) return;
         const layer = await import('./layer').catch(() => null);
         if (layer && turn === run) stop = layer.mountLayer(root.current!, still.matches);

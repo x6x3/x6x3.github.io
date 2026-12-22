@@ -7,7 +7,7 @@ import { About } from './ui/About';
 import { Footer } from './ui/Footer';
 import { Header } from './ui/Header';
 import { useAnchors } from './ui/useAnchors';
-import { Work } from './ui/Work';
+import { Work } from './work/Work';
 
 export function App({ items = releases }: { items?: Release[] }) {
   const hasWork = items.length > 0;

@@ -13,7 +13,7 @@ function words(el: Element): Rect | null {
   const range = document.createRange();
   const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   while (text.nextNode()) {
-    if (text.currentNode.parentElement!.closest('.glass')) continue;
+    if (text.currentNode.parentElement!.closest('.glass, .sr')) continue;
     range.selectNodeContents(text.currentNode);
     for (const r of range.getClientRects()) {
       if (r.width < 2) continue;

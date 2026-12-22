@@ -1,8 +1,10 @@
 import { useEffect, type RefObject } from 'react';
+import { notePlace, returnToPlace } from './place';
 
 let motion: Promise<typeof import('./motion')> | undefined;
 
-const PIN = '(min-width: 1000px) and (min-height: 700px)';
+/** In em too, so that larger browser text gets the flowing form as soon as a held scene would run out of room. */
+const PIN = '(min-width: 1000px) and (min-height: 700px) and (min-width: 60em) and (min-height: 40em)';
 
 /** Changes the layout without moving what is being read. */
 function hold(root: HTMLElement, change: () => void) {
@@ -29,6 +31,8 @@ export function useLive(ref: RefObject<HTMLElement | null>, part: 'languages' | 
     const root = ref.current!;
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     const pin = matchMedia(PIN);
+    const paper = matchMedia('print');
+    let printing = false;
     let stop: (() => void) | undefined;
     let build: ((root: HTMLElement, pinned: boolean) => () => void) | undefined;
     let left = false;
@@ -36,8 +40,7 @@ export function useLive(ref: RefObject<HTMLElement | null>, part: 'languages' | 
     let size = '';
 
     const measure = () => `${root.clientWidth}${pin.matches ? ` ${innerHeight}` : ''}`;
-    const start = () => set(still.matches ? undefined : pin.matches ? 'pin' : 'flow');
-    const rest = () => set(undefined);
+    const start = () => set(still.matches || paper.matches || printing ? undefined : pin.matches ? 'pin' : 'flow');
     const set = (mode?: 'pin' | 'flow') => {
       if (left || !build) return;
       stop?.();
@@ -56,25 +59,36 @@ export function useLive(ref: RefObject<HTMLElement | null>, part: 'languages' | 
       timer = window.setTimeout(() => size !== measure() && start(), 120);
     };
 
+    const print = (on: boolean) => () => {
+      printing = on;
+      start();
+    };
+    const [before, after] = [print(true), print(false)];
+
     // One promise, so the sections start in page order: the second takes the bytes over from the first.
     motion ??= import('./motion');
     motion.then((ready) => {
       build = ready[part];
       start();
+      if (part === 'reading') returnToPlace();
     }, () => {});
+    const forget = part === 'reading' ? notePlace() : undefined;
     addEventListener('resize', resize);
-    addEventListener('beforeprint', rest);
-    addEventListener('afterprint', start);
+    addEventListener('beforeprint', before);
+    addEventListener('afterprint', after);
+    paper.addEventListener('change', start);
     pin.addEventListener('change', start);
     still.addEventListener('change', start);
     return () => {
       left = true;
+      forget?.();
       clearTimeout(timer);
       stop?.();
       delete root.dataset.live;
       removeEventListener('resize', resize);
-      removeEventListener('beforeprint', rest);
-      removeEventListener('afterprint', start);
+      removeEventListener('beforeprint', before);
+      removeEventListener('afterprint', after);
+      paper.removeEventListener('change', start);
       pin.removeEventListener('change', start);
       still.removeEventListener('change', start);
     };

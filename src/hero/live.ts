@@ -1,5 +1,6 @@
 import type { Point } from '../mark/geometry';
 import { follow } from '../motion/scroll';
+import { settled } from './first';
 import { Drop, Spring } from './drop';
 import { shapeOf, smooth } from './figure';
 import { createGlass, type Glass } from './glass';
@@ -125,6 +126,7 @@ export function mountLive({ hero, copy, box, still, host }: Parts) {
     });
     if (!drawn) return lost();
     if (!arrivesNew) hero.dataset.live = 'land';
+    if (!moving) settled();
     if (moving && last) pace(step);
     last = moving ? now : 0;
     clearTimeout(nap);
@@ -158,6 +160,7 @@ export function mountLive({ hero, copy, box, still, host }: Parts) {
       glass = createGlass(canvas);
     } catch {
       hero.dataset.live = 'lost';
+      settled();
       return;
     }
     canvas.addEventListener('webglcontextlost', lost);

@@ -2,7 +2,9 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type FocusEvent,
 import { KEY, instructions, opens } from '../content/machine';
 import { reading, type practice } from '../content/public';
 import { Figure } from './Figure';
+import { GlassPanel } from '../glass';
 import { character, compare, hex, run, step, summary } from './model';
+import { useLoupe } from './useLoupe';
 import { grid } from './words';
 
 const rows = Array.from({ length: 16 }, (_, row) => Array.from({ length: 16 }, (_, column) => row * 16 + column));
@@ -27,7 +29,7 @@ const Grid = memo(function Grid({ chosen, onChoose }: { chosen: number; onChoose
   };
 
   return (
-    <div className="bytes-grid" role="grid" aria-label={grid} onClick={click} onKeyDown={press}>
+    <div className="bytes-grid" translate="no" role="grid" aria-label={grid} onClick={click} onKeyDown={press}>
       {rows.map((row) => (
         <div key={row[0]} role="row">
           {row.map((byte) => (
@@ -55,16 +57,20 @@ function Trial({ byte }: { byte: number }) {
     <dl className="trial" data-match={z ? '' : undefined}>
       <div>
         <dt>
-          <code>0x{hex(byte)}</code>
+          <code translate="no">0x{hex(byte)}</code>
         </dt>
-        <dd>{character(byte)}</dd>
+        <dd>
+          <span>{character(byte)}</span>
+        </dd>
       </div>
       {instructions.map(({ text }, i) => (
         <div key={text}>
           <dt>
-            <code>{text}</code>
+            <code translate="no">{text}</code>
           </dt>
-          <dd>{[compare(byte), z ? 'Z is 1, so w0 is 1.' : 'Z is 0, so w0 is 0.', `The answer is ${answer}.`][i]}</dd>
+          <dd>
+            <span>{[compare(byte), z ? 'Z is 1, so w0 is 1.' : 'Z is 0, so w0 is 0.', `The answer is ${answer}.`][i]}</span>
+          </dd>
         </div>
       ))}
     </dl>
@@ -73,6 +79,7 @@ function Trial({ byte }: { byte: number }) {
 
 export function Tools({ of, pace }: { of: (typeof practice)[number]; pace: CSSProperties }) {
   const root = useRef<HTMLDivElement>(null);
+  const sieve = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState(KEY);
   const [tested, setTested] = useState<number | null>(null);
   const [said, setSaid] = useState('');
@@ -89,6 +96,12 @@ export function Tools({ of, pace }: { of: (typeof practice)[number]; pace: CSSPr
     setTested(null);
     setSaid(summary(byte));
   }).current;
+
+  const pick = useRef((byte: number) => {
+    setChosen(byte);
+    setTested(null);
+  }).current;
+  const { loupe, touched, byte } = useLoupe(sieve, pick, choose);
 
   const focus = (e: FocusEvent) => {
     if ((e.target as Element).matches(':focus-visible')) root.current!.dispatchEvent(new CustomEvent('reach'));
@@ -108,11 +121,18 @@ export function Tools({ of, pace }: { of: (typeof practice)[number]; pace: CSSPr
           </p>
         </div>
       </div>
-      <div className="part-figure sieve" data-calm onFocus={focus}>
+      <div ref={sieve} className="part-figure sieve" data-calm onFocus={focus}>
         <Grid chosen={chosen} onChoose={choose} />
+        {touched && (
+          <div ref={loupe} className="loupe" data-on={byte === null ? undefined : ''} aria-hidden="true">
+            <GlassPanel>
+              <code translate="no">{hex(byte ?? chosen)}</code>
+            </GlassPanel>
+          </div>
+        )}
       </div>
       <div className="found" data-calm>
-        <p className="found-name" role="img" aria-label="0x6x3">
+        <p className="found-name" translate="no" role="img" aria-label="0x6x3">
           <Figure className="found-mark" />
           <span aria-hidden="true">6</span>
           <span className="found-gap" aria-hidden="true">

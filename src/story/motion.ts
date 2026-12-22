@@ -104,13 +104,21 @@ function unfold(tl: Timeline, row: HTMLElement, mem: DOMRect[], t: number, long:
   tl.fromTo(row.querySelector('.head'), { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: long * 0.6, ease: 'power2.out' }, t + long * 0.75);
 }
 
-function decode(tl: Timeline, part: HTMLElement, note: Element | null) {
+/** The row of bytes under the four languages, where the next scene can pick it up. */
+function row(part: HTMLElement, pinned: boolean) {
+  const last = document.querySelector<HTMLElement>(`.tongues[data-live=${pinned ? 'pin' : 'flow'}] .tongues-bytes`);
+  const beside = pinned || getComputedStyle(part).gridTemplateColumns.includes(' ');
+  return beside ? last : null;
+}
+
+function decode(tl: Timeline, part: HTMLElement, note: Element | null, pinned: boolean) {
   const rows = all(part, '.decode li');
-  const first = document.querySelector<HTMLElement>('.tongues[data-live=pin] .tongues-bytes');
+  const first = row(part, pinned);
   const mem = all(part, '.mem .b');
   const stage = box(part.querySelector('.decode')!);
   const source = first && all(first, '.b').map(box);
-  const top = first ? box(first).top : 0;
+  // Held scenes share the top of the window. In a flowing page the row may still be stuck to its lower edge.
+  const top = !first ? 0 : pinned ? box(first).top : stage.top + box(first).top - box(first.previousElementSibling!).bottom;
   const pitch = stage.width / 12;
   const seats = mem.map(box);
 
@@ -122,13 +130,19 @@ function decode(tl: Timeline, part: HTMLElement, note: Element | null) {
   mem.forEach((b, i) => {
     const to = seats[i];
     const group = Math.floor(i / 4);
-    const x = source ? source[i].left - to.left : stage.left + pitch * i - to.left;
+    const x = (source ? source[i].left : stage.left + pitch * i) - to.left;
     const y = source ? source[i].top - top - (to.top - stage.top) : stage.top - to.top;
-    const apart = (group - 1) * (source ? to.width * 0.42 : 0);
-    const scale = source ? 1 : Math.min(1, (pitch * 0.76) / to.width);
-    const move = { transformOrigin: '0 50%', ease: 'power2.inOut' };
-    tl.fromTo(b, { x, y, scale }, { x: x + apart, duration: 0.12, ...move }, 0.03);
-    tl.fromTo(b, { x: x + apart, y, scale }, { x: 0, y: 0, scale: 1, duration: 0.3, ...move, immediateRender: false }, 0.16 + group * 0.05);
+    const apart = (group - 1) * (pinned ? to.width * 0.42 : 0);
+    const scale = pinned ? 1 : source ? source[i].width / to.width : Math.min(1, (pitch * 0.76) / to.width);
+    const move = { transformOrigin: '0 0', ease: 'power2.inOut', duration: 0.3, immediateRender: false };
+    tl.fromTo(b, { x, y, scale }, { x: x + apart, transformOrigin: '0 0', ease: 'power2.inOut', duration: 0.12 }, 0.03);
+    if (pinned) tl.fromTo(b, { x: x + apart, y, scale }, { x: 0, y: 0, scale: 1, ...move }, 0.16 + group * 0.05);
+    else {
+      // The groups lie closer together here, so each falls clear of the one before it and only then moves across.
+      const at = 0.05 + (2 - group) * 0.06;
+      tl.fromTo(b, { y }, { y: 0, ...move, ease: 'power2.out' }, at);
+      tl.fromTo(b, { x, scale }, { x: 0, scale: 1, ...move, ease: 'power2.in' }, at);
+    }
   });
   rows.forEach((row, i) => unfold(tl, row, seats.slice(i * 4, i * 4 + 4), 0.54 + i * 0.12, 0.32));
   tl.from(part.querySelector('figcaption'), { opacity: 0, duration: 0.12 }, 0.7);
@@ -136,7 +150,7 @@ function decode(tl: Timeline, part: HTMLElement, note: Element | null) {
   const key = part.querySelector('.key')!;
   const around = [...mem, ...all(part, '.cross'), ...all(part, '.decode li:not(:first-child) .ins')];
   fade(tl, around, 1, 0.5, 1.42, 0.16);
-  tl.fromTo(key, { scale: 1 }, { scale: source ? 1.42 : 1.22, transformOrigin: '0 72%', duration: 0.2, ease: 'power2.inOut' }, 1.42);
+  tl.fromTo(key, { scale: 1 }, { scale: pinned ? 1.42 : 1.22, transformOrigin: '0 72%', duration: 0.2, ease: 'power2.inOut' }, 1.42);
   if (note) tl.from(note, { opacity: 0, y: 10, duration: 0.14 }, 1.5);
 }
 
@@ -148,15 +162,21 @@ function walk(tl: Timeline, floors: HTMLElement[], lane: number, t: number, beat
   const match = 'match' in cells[3].dataset;
   const foot = box(cells[3]).bottom;
   const heights = cells.map((cell) => box(cell).bottom - foot);
+  // Where the words lie across both lanes, the walker is out of sight while it passes them.
+  const across = box(floors[3].querySelector('.head')!).bottom <= box(cells[3]).top;
   const turn = (el: Element, rotation: number, at: number, duration: number) =>
     tl.to(el, { rotation, svgOrigin: '126.8 168.2', duration, ease: 'sine.inOut' }, at);
 
-  tl.fromTo(walker, { opacity: 0, y: heights[0] - 20 }, { opacity: 1, y: heights[0], duration: beat * 0.4, ease: 'power2.out' }, t);
+  tl.fromTo(walker, { opacity: 0, y: heights[0] - (across ? 10 : 20) }, { opacity: 1, y: heights[0], duration: beat * 0.4, ease: 'power2.out' }, t);
   gsap.set(answer, { opacity: 0 });
   cells.forEach((cell, i) => {
     const at = t + i * beat;
     if (i) {
       tl.fromTo(walker, { y: heights[i - 1] }, { y: heights[i], duration: beat * 0.42, ease: 'power2.inOut', immediateRender: false }, at - beat * 0.1);
+      if (across) {
+        fade(tl, walker, 1, 0, at - beat * 0.06, beat * 0.08);
+        fade(tl, walker, 0, 1, at + beat * 0.24, beat * 0.08);
+      }
       limbs.forEach((limb, k) => {
         const swing = [26, 0, 13, -13][k];
         if (!swing) return;
@@ -250,7 +270,7 @@ export function reading(root: HTMLElement, pinned: boolean) {
   const stop = scenes((drive) => {
     const a = paused();
     const b = paused();
-    decode(a, first, pinned ? first.querySelector('.part-note') : null);
+    decode(a, first, pinned ? first.querySelector('.part-note') : null, pinned);
 
     if (!pinned) {
       drive(a, first.querySelector('.decode')!, { from: 0.8, to: 0.62 });

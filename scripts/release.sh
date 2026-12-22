@@ -8,6 +8,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 npm test
+node scripts/check-links.mjs
 npm run build
 node scripts/check-dist.mjs
 touch dist/.nojekyll

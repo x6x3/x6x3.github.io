@@ -1,5 +1,5 @@
 @import './tokens.css';
 @import './base.css';
 @import './layout.css';
-@import './work.css';
+@import '../work/work.css';
 @import './overrides.css';

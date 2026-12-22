@@ -1,6 +1,6 @@
 # x6x3.github.io
 
-The source of [x6x3.github.io](https://x6x3.github.io/): React, TypeScript and Vite. The glass figure and the background lines are drawn with Three.js and the scroll scenes use GSAP; both load after the page.
+The source of [x6x3.github.io](https://x6x3.github.io/): React, TypeScript and Vite. The glass figure is a WebGL shader, the background lines are drawn with Three.js and the scroll scenes use GSAP. All of it loads after the text.
 
 ## Run it
 
@@ -36,20 +36,27 @@ Commit, push `main`, then:
 ./scripts/release.sh
 ```
 
-It tests, builds and checks the site, then pushes the result to the `gh-pages` branch, which GitHub Pages serves.
+It tests, builds and checks the site, makes sure every project link opens for someone who is not signed in, then pushes the result to the `gh-pages` branch, which GitHub Pages serves.
 
 To undo a release, revert the commit on `main` and release again.
 
 ## Add a project
 
-Only add work that is already public and cleared for release.
+Only finished work that is already public.
 
-1. Collect its public address, a sentence about what it does, your part in it, and what backs that up. A screenshot is optional and must show nothing private.
-2. Add an entry to `releases` in `src/content/public.ts`. Each one needs its own slug. Put screenshots in `public/work`.
-3. Add the project's address to `allowed` in `scripts/check-dist.mjs`.
-4. Run the tests, build, and read the page in `npm run preview` before pushing.
+```sh
+node scripts/new-project.mjs
+```
 
-The Work section and its link appear with the first entry.
+It asks for a name, what it is, one true sentence, your part, where it runs, languages, links, what backs the sentence up, and pictures. It turns the pictures into AVIF and WebP, checks that the links are public, and adds the entry to the end of `src/content/releases.ts`. If something is missing or not public yet, it says what and adds nothing. `--help` lists the same questions as options.
+
+Then:
+
+1. Read the entry again, and look for anything private in the pictures.
+2. Run the tests, build, and look at the page in `npm run preview`: wide, in a short window and on a phone.
+3. Move the entry if it should come earlier. The first project gets the full scene, the next three an entry, the rest a line; `form` changes that for one project. From three projects on, their names stand beside the heading.
+
+The fields are described in `src/content/project.ts`. The build stops on an entry that is not ready, and `check-dist` takes the allowed links from the same file.
 
 ## The twelve bytes
 
