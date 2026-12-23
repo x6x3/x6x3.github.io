@@ -26,7 +26,7 @@ node scripts/new-project.mjs --title "..." --kind "..." ...
   --cleared                  you have checked that all of it is already public
   --dry                      show the entry and write nothing`;
 
-const text = { type: 'string' }, many = { type: 'string', many: true }, flag = { type: 'boolean' };
+const text = { type: 'string' }, many = { type: 'string', multiple: true }, flag = { type: 'boolean' };
 const { values: args } = parseArgs({ options: {
   title: text, kind: text, sentence: text, role: text, platform: text, evidence: text, made: text, status: text, url: text, site: text, store: text,
   picture: many, alt: many, text: many, video: text, still: text, mark: text, form: text, cleared: flag, dry: flag, help: flag,
@@ -73,7 +73,7 @@ const work = [], nts = [];
 async function prep(file, name) {
   await access(file).catch(() => stop(`There is no file at ${file}`));
   const uprt = await sharp(file).rotate().toBuffer({ resolveWithObject: true }).catch(() => stop(`${file} is not a picture this script can read`));
-  const w = Math.min(uprt.info.width, tall(uprt.info) ? 780 : 1600);
+  const w = Math.min(uprt.info.width, tall({ w: uprt.info.width, h: uprt.info.height }) ? 780 : 1600);
   const make = (type, qual) => sharp(uprt.data).resize({ width: w }).toFormat(type, { quality: qual, effort: 6 }).toBuffer({ resolveWithObject: true });
   let h = 0;
   for (const [type, strt] of [['avif', 60], ['webp', 84]]) {
@@ -82,10 +82,10 @@ async function prep(file, name) {
     ({ height: h } = made.info);
     work.push([`${name}.${type}`, made.data]);
   }
-  const sm = tall({ width: w, height: h }) ? 500 : 1000;
+  const sm = tall({ w, h }) ? 500 : 1000;
   if (w < sm) nts.push(`${path.basename(file)} is only ${w} px wide. It will look soft; ${sm} or more is better.`);
-  if (!tall({ width: w, height: h }) && w > 700) nts.push(`${path.basename(file)} is a wide picture. If its text cannot be read on a phone, add a near part to it, as Wipey has.`);
-  return { src: `/work/${name}`, width: w, height: h };
+  if (!tall({ w, h }) && w > 700) nts.push(`${path.basename(file)} is a wide picture. If its text cannot be read on a phone, add a near part to it, as Wipey has.`);
+  return { src: `/work/${name}`, w, h };
 }
 
 let fils = args.picture;
@@ -94,8 +94,8 @@ if (fils?.length) {
   rel.vws = [];
   for (const [i, file] of fils.entries()) {
     const { alt, text: line } = await desc(i, file);
-    const { src, width: w, height: h } = await prep(file, `${slug}-${i + 1}`);
-    rel.vws.push({ src, alt, width: w, height: h, text: line });
+    const { src, w, h } = await prep(file, `${slug}-${i + 1}`);
+    rel.vws.push({ src, alt, w, h, text: line });
   }
 }
 if (args.video) {
@@ -103,8 +103,8 @@ if (args.video) {
   const { size } = await stat(args.video).catch(() => stop(`There is no file at ${args.video}`));
   if (size > 4 << 20) stop(`The video is ${(size / 2 ** 20).toFixed(1)} MB. Bring it under 4 MB: shorter, without sound, at most 1600 px wide.`);
   const { alt, text: line } = await desc(0, args.still);
-  const { src, width: w, height: h } = await prep(args.still, `${slug}-still`);
-  rel.vid = { src: `/work/${slug}.mp4`, rest: { src, alt, width: w, height: h }, text: line };
+  const { src, w, h } = await prep(args.still, `${slug}-still`);
+  rel.vid = { src: `/work/${slug}.mp4`, rest: { src, alt, w, h }, text: line };
 }
 talk?.close();
 
