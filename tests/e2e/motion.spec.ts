@@ -287,7 +287,7 @@ test('a finger finds its byte by sliding, and a swipe still scrolls', async ({ b
     await grid.evaluate(el => scrollBy({ top: el.getBoundingClientRect().top - 260, behavior: 'instant' }));
     await page.waitForTimeout(600);
   }
-  const box = (await grid.boundingBox())!;
+  const box = (await page.locator('.sieve').boundingBox())!;
   const cell = box.width / 16;
   const touch = await context.newCDPSession(page);
   const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

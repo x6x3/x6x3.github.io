@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { tall, type Video, type View } from '../content/project';
+import { tall, type Picture, type Video, type View } from '../content/project';
 import { GlassButton } from '../glass';
 import { Icon } from '../ui/Icon';
 
@@ -17,7 +17,8 @@ export function Shot({ near, ...picture }: View) {
   );
 }
 
-/** Plays once when it is well in view, unless motion or data is being saved. Without a script the browser's own controls stay. */
+export const size = ({ width, height }: Picture) => ({ '--w': `${width}px`, '--r': (width / height).toFixed(4) }) as CSSProperties;
+
 export function Clip({ src, still }: Video) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState<boolean | null>(null);
@@ -52,19 +53,21 @@ export function Clip({ src, still }: Video) {
 
   return (
     <div className="clip" data-tall={tall(still) || undefined}>
-      <div className="uncover">
-        <video
-          ref={ref}
-          src={src}
-          poster={`${still.src}.webp`}
-          width={still.width}
-          height={still.height}
-          aria-label={still.alt}
-          controls={playing === null}
-          playsInline
-          muted
-          preload="none"
-        />
+      <div className="uncover" style={size(still)}>
+        <div>
+          <video
+            ref={ref}
+            src={src}
+            poster={`${still.src}.webp`}
+            width={still.width}
+            height={still.height}
+            aria-label={still.alt}
+            controls={playing === null}
+            playsInline
+            muted
+            preload="none"
+          />
+        </div>
       </div>
       {playing !== null && (
         <GlassButton onClick={toggle}>

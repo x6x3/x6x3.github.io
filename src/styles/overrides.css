@@ -90,7 +90,8 @@
   .wiper,
   .hero-art,
   .lead-bytes,
-  .watch,
+  .bits,
+  .desk,
   .chip,
   .cover,
   .under,
@@ -125,6 +126,14 @@
   }
 
   .uncover > * {
+    clip-path: none !important;
+  }
+
+  .prose {
+    padding: 0;
+  }
+
+  .prose p {
     clip-path: none !important;
   }
 

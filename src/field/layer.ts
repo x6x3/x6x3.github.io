@@ -14,6 +14,14 @@ const TO = 129;
 const STILL_PIXELS = 6e6;
 const LIVE_PIXELS = 4.6e6;
 
+const SPAN = 1.32;
+const BANK = 0.4;
+const TURN = Math.PI / 180;
+
+const ease = (a: number, b: number, v: number) => {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * t * (t * (6 * t - 15) + 10);
+};
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 export function mountLayer(root: HTMLElement, still: boolean) {
@@ -39,6 +47,8 @@ export function mountLayer(root: HTMLElement, still: boolean) {
   let ratio = 0;
   const pointer = { x: 0, y: 0, at: -1e4 };
   const press = { x: 0, y: 0, force: 0 };
+  const lean = { x: 0, y: 0 };
+  let flat = true;
 
   function fit() {
     root.style.height = still ? `${page.height}px` : '';
@@ -74,24 +84,41 @@ export function mountLayer(root: HTMLElement, still: boolean) {
     const pitch = ((STROKE / 2) * small) / (EDGE - 0.5);
     const last = page.height - view;
     const near = 0.35 * (about - eased) + 0.5 * view;
-    const far = (p: number) => {
-      const t = p * p * (3 - 2 * p);
-      const scale = CLOSE * (small / CLOSE) ** t;
-      const left = (scale - small) / (CLOSE - small);
-      return {
-        at: [width * 0.5 + (figure.x - width * 0.5) * t, near + (figure.y - top - near) * t, scale, TO + (FROM - TO) * left] as const,
-        pitch: PITCH + (pitch - PITCH) * t,
-        t,
-      };
-    };
-    const end = far(still ? 1 : clamp01((eased - last) / (0.9 * view) + 1));
-    const start = still ? far(0) : end;
-    if (still) start.at = [width * 0.5, about + 0.5 * view, CLOSE, FROM];
-    u.uNear.value.set(...start.at);
-    u.uEnd.value.set(...end.at);
-    u.uPitch.value.set(start.pitch, end.pitch);
-    u.uSway.value.set(1 - start.t, 1 - end.t);
-    u.uGather.value.set(start.t ** 2, end.t ** 2);
+    const far = clamp01((eased - last) / (SPAN * view) + 1);
+    const late = still ? 1 : ease(0.12, 0.86, far);
+    const wide = Math.min(CLOSE, 0.0057 * width, 0.0024 * width + 0.0025 * view);
+    const zoom = wide * (small / wide) ** ease(0.35, 0.96, far);
+    const seat = figure.y - top;
+
+    if (still) {
+      u.uNear.value.set(width * 0.5, about + 0.5 * view, CLOSE, FROM);
+      u.uEnd.value.set(figure.x, seat, small, TO);
+      u.uPitch.value.set(PITCH, pitch);
+      u.uSway.value.set(1, 0);
+      u.uGather.value.set(0, 1);
+    } else {
+      const drop = Math.max(0, last - SPAN * view - eased);
+      const x = width * 0.5 + (figure.x - width * 0.5) * ease(0.3, 1, far);
+      const y = seat - 0.3 * view * ease(0, 0.4, far) * (1 - ease(0.5, 0.95, far)) - 0.65 * drop;
+      const tilt = 73 * ease(0, 0.4, far) * (1 - ease(0.52, 0.98, far));
+      const turn = -32 * ease(0, 0.5, far) * (1 - ease(0.48, 0.98, far));
+      const hold = clamp01(tilt / 30);
+      const a = (tilt + 1.4 * lean.y * hold) * TURN;
+      const b = (turn + 2 * lean.x * hold) * TURN;
+      const [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
+      u.spin.value.set(cb, -sb, 0, ca * sb, ca * cb, -sa, sa * sb, sa * cb, ca);
+      u.slew.value = BANK * Math.sin(1.57 * Math.max(-1, Math.min(1, (0.5 * (about + code) - eased) / view - 0.5)));
+      u.eye.value.set(width / 2, view / 2, 0.75 * Math.hypot(width, view));
+      u.rise.value = ease(0.04, 0.4, far) * (1 - ease(0.6, 0.98, far));
+      u.land.value = clamp01(tilt / 24);
+      u.calm.value = clamp01(drop / (0.2 * view));
+      flat = tilt < 0.01;
+      u.uNear.value.set(width * 0.5, near, CLOSE, FROM);
+      u.uEnd.value.set(x, y, zoom, TO);
+      u.uPitch.value.set(PITCH, PITCH + (pitch - PITCH) * late);
+      u.uSway.value.set(1, 1 - late);
+      u.uGather.value.set(0, late ** 2);
+    }
     u.uSplit.value = work - top;
     return still || (top + height > about - 0.1 * view && top < code && eased > 0) || top + height > work;
   }
@@ -130,13 +157,17 @@ export function mountLayer(root: HTMLElement, still: boolean) {
       press.x += (pointer.x - press.x) * follow;
       press.y += (pointer.y - press.y) * follow;
       press.force += (hold * hold - press.force) * follow;
+      if (pointer.at > 0) {
+        lean.x += ((2 * pointer.x) / width - 1 - lean.x) * follow;
+        lean.y += ((2 * pointer.y) / height - 1 - lean.y) * follow;
+      }
       u.uTime.value = phase;
       u.uPress.value.set(press.x, press.y, 0.5 * press.force);
     }
 
     const present = place(top, still ? 0 : scroll);
     if (present || shown) {
-      contours.draw();
+      contours.draw(flat);
       canvas.dispatchEvent(new Event('drawn'));
       root.dataset.drawn = '';
     }

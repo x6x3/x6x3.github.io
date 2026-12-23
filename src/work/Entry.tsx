@@ -1,17 +1,15 @@
 import { useEffect, useRef } from 'react';
-import type { Release } from '../content/project';
+import { tall, type Release } from '../content/project';
 import { Prose } from '../ui/Prose';
 import { Bytes } from './Bytes';
-import { Clip, Shot } from './Media';
+import { Clip, Shot, size } from './Media';
 import { Links, Tile } from './Parts';
 
 const list = (items: string[]) => (items.length < 2 ? items.join() : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 
-/** What it is, where it runs, what it is made of, and whether there is anything to download. */
 const facts = ({ kind, platform, made, status }: Release) =>
   `${kind} for ${platform}, in ${list(made)}.${status === 'source' ? ' Source only, there is no download.' : ''}`;
 
-/** The name arrives as its bytes, and what stands beside it is uncovered out of them. */
 function useArrival() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -56,8 +54,10 @@ export function Entry({ release, form }: { release: Release; form: 'entry' | 'li
         <div className="entry-show" data-pair={views?.length === 2 ? '' : undefined}>
           {!views && !video && <Bytes {...release} />}
           {views?.map((view) => (
-            <div key={view.src} className="uncover">
-              <Shot {...view} />
+            <div key={view.src} className="uncover" data-tall={tall(view) || undefined} style={size(view)}>
+              <div>
+                <Shot {...view} />
+              </div>
             </div>
           ))}
           {video && <Clip {...video} />}

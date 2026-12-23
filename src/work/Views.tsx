@@ -5,8 +5,10 @@ import { Chip } from './Chip';
 import { Shot } from './Media';
 import { useStage } from './useStage';
 
-/** What the frame shows before its first picture: a drawing of the project's own, else its mark. */
-const openings: Record<string, typeof Chip> = { wipey: Chip };
+const LIST = Array.from({ length: 10 }, (_, i) => 221.5 + i * 40);
+const own: Record<string, { Chip: typeof Chip; rows: number[][] }> = {
+  wipey: { Chip, rows: [[], [350, 389, 457, 498, 580], [...LIST, 609]] },
+};
 
 const Cover = ({ mark }: { mark: string }) => (
   <svg className="cover" viewBox="0 0 256 256" aria-hidden="true">
@@ -17,13 +19,13 @@ const Cover = ({ mark }: { mark: string }) => (
 export function Views({ views, slug, mark }: { views: View[]; slug: string; mark?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useStage(ref);
-  const Opening = openings[slug];
+  const has = own[slug];
   const [{ width, height }] = views;
   const shape = {
     '--fit': (width / height).toFixed(2), '--ratio': `${width} / ${height}`, '--span': (1 + 0.6 * views.length).toFixed(1),
   };
   return (
-    <div ref={ref} className="stage" data-tall={tall(views[0]) || undefined} style={shape as CSSProperties}>
+    <div ref={ref} className="stage" data-tall={tall(views[0]) || undefined} data-mark={has && mark} data-rows={has && JSON.stringify(has.rows)} style={shape as CSSProperties}>
       <div className="scene">
         <ol className="views" data-calm>
           {views.map(({ src, text }) => (
@@ -32,7 +34,7 @@ export function Views({ views, slug, mark }: { views: View[]; slug: string; mark
         </ol>
         <div className="frame">
           <Shot {...views[0]} />
-          {Opening ? <Opening /> : mark && <Cover mark={mark} />}
+          {has ? <has.Chip /> : mark && <Cover mark={mark} />}
           {views.slice(1).map((view) => (
             <Shot key={view.src} {...view} />
           ))}

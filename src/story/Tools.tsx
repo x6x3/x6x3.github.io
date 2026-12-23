@@ -96,11 +96,13 @@ export function Tools({ of, pace }: { of: (typeof practice)[number]; pace: CSSPr
     setChosen(byte);
     setTested(null);
     setSaid(summary(byte));
+    root.current!.dispatchEvent(new CustomEvent('hold'));
   }).current;
 
   const pick = useRef((byte: number) => {
     setChosen(byte);
     setTested(null);
+    root.current!.dispatchEvent(new CustomEvent('hold'));
   }).current;
   const { loupe, touched, byte } = useLoupe(sieve, pick, choose);
 

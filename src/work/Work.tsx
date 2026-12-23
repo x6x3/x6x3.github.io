@@ -6,7 +6,6 @@ import { Clip, Shot } from './Media';
 import { Links, Tile } from './Parts';
 import { Views } from './Views';
 
-/** One picture or a video beside its line, or the bytes when there is neither. */
 const Single = ({ text, children }: { text?: string; children: ReactNode }) => (
   <div className="single" data-told={text ? '' : undefined}>
     {text && <p data-calm>{text}</p>}
@@ -46,7 +45,6 @@ function Scene(release: Release) {
   );
 }
 
-/** From three projects on, their names stand beside the heading. */
 const Index = ({ items }: { items: Release[] }) => (
   <nav className="work-index" aria-label="Projects" data-calm>
     <ul>

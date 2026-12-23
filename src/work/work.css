@@ -84,7 +84,6 @@
   border-radius: 10px;
 }
 
-/* Still pictures, one under the other, each beside or below its line. */
 .scene {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -117,7 +116,6 @@
 .scene li:nth-child(4) { grid-row: 7; }
 .scene picture:nth-of-type(4) { grid-row: 8; }
 
-/* With motion: one frame that stays while the pictures pass through it. */
 .stage[data-live] {
   height: calc(var(--screen) * var(--span));
 }
@@ -272,7 +270,6 @@
   }
 }
 
-/* On a phone a whole window is too small to read, so its picture comes closer inside the same frame. */
 @media (max-width: 599.98px) {
   picture[data-near] {
     display: block;
@@ -291,7 +288,22 @@
   fill: var(--heading);
 }
 
-/* A full scene with one picture, a video or none. */
+.deep {
+  background: none;
+}
+
+.stage[data-live] picture:first-child {
+  border-radius: inherit;
+}
+
+.rows {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .single {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -313,6 +325,7 @@
 
 .clip {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   justify-items: start;
 }
@@ -327,7 +340,6 @@
   font-size: clamp(0.875rem, 0.6rem + 0.9vw, 1.375rem);
 }
 
-/* The projects after the first. */
 .entry,
 .brief {
   display: grid;
@@ -401,14 +413,27 @@
 
 .uncover {
   position: relative;
+  width: var(--w);
   max-width: 100%;
+}
+
+[data-tall] > .uncover,
+.uncover[data-tall] {
+  width: calc(min(76vh, 640px) * var(--r));
+}
+
+.uncover picture {
+  display: block;
+}
+
+.uncover :is(picture, video) {
+  transform-origin: 50% 0;
 }
 
 .entry-show[data-pair] > .uncover {
   flex: 0 1 calc(50% - 10px);
 }
 
-/* Bytes, and through the project's mark the words they are. */
 .read,
 .under {
   overflow: hidden;
@@ -438,7 +463,6 @@
   mask: var(--shape) 50% 50% / var(--cut) no-repeat;
 }
 
-/* Larger letters on the same grid of cells. */
 .read > div p {
   position: relative;
   left: 0.3ch;
@@ -454,7 +478,6 @@
   inset: 0;
 }
 
-/* The names of all projects, once there are enough to look for one. */
 .work-index {
   margin-top: 24px;
 }
@@ -523,5 +546,16 @@
 
   .brief {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media print {
+  .rows {
+    display: none;
+  }
+
+  .uncover :is(picture, video) {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

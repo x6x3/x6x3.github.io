@@ -1,6 +1,5 @@
 import { releases } from '../content/releases';
 
-/** The middle of Wipey's first window, redrawn to stay sharp while it fills the frame. Units are those of the 1050 px picture. */
 const W = releases[0].mark;
 const DARK = '#1b1c1b';
 const LIGHT = '#d9d9d7';
@@ -37,15 +36,13 @@ const Half = () => (
 
 export const Chip = () => (
   <svg className="chip" viewBox="0 0 1050 664" aria-hidden="true">
-    <g className="chip-ground">
-      <path d="M0 0H1050V664H0Z" fill="#fafaf8" />
+    <path d="M0 0H1050V664H0Z" fill="#fafaf8" />
+    <Half />
+    <g transform="matrix(-1 0 0 1 1050 0)">
       <Half />
-      <g transform="matrix(-1 0 0 1 1050 0)">
-        <Half />
-      </g>
-      <path d={pins} stroke="#c8c8c6" strokeWidth="1.3" strokeLinecap="round" />
-      <rect x="466.7" y="161" width="116.6" height="117" rx="19" fill="#fafaf8" stroke="#e4e4e2" />
     </g>
+    <path d={pins} stroke="#c8c8c6" strokeWidth="1.3" strokeLinecap="round" />
+    <rect x="466.7" y="161" width="116.6" height="117" rx="19" fill="#fafaf8" stroke="#e4e4e2" />
     <rect className="chip-tile" x="472" y="166.5" width="106" height="106" rx="15" />
     <path d={W} transform="translate(490.7 186.6) scale(0.2685)" fill="#fbfbfa" />
   </svg>

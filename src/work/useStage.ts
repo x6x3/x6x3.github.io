@@ -1,6 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react';
 
-/** Large text can need more room than one screen has. Then the pictures stay where they are, one after the other. */
 function fits(el: HTMLElement) {
   const [scene, words, frame] = ['.scene', '.views', '.frame'].map((name) => el.querySelector<HTMLElement>(name)!);
   const { paddingTop, paddingBottom, rowGap } = getComputedStyle(scene);
@@ -9,10 +8,6 @@ function fits(el: HTMLElement) {
   return words.offsetHeight + (stacked ? frame.offsetHeight + parseFloat(rowGap) : 0) <= room;
 }
 
-/**
- * Pins the pictures of a release and lets the scroll carry them, unless motion is unwanted or the script is missing.
- * The page takes its full height straight away, so a reload comes back to the same place.
- */
 export function useStage(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = ref.current!;
@@ -37,7 +32,6 @@ export function useStage(ref: RefObject<HTMLElement | null>) {
       else rest();
     };
     start();
-    // The words before the stage change size with the window and with the reader's text size, but not with the stage.
     const before = el.previousElementSibling ?? el;
     const size = () => `${before.clientWidth} ${before.clientHeight}`;
     let last = size();

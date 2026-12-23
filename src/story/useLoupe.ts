@@ -20,15 +20,16 @@ export function useLoupe(field: RefObject<HTMLElement | null>, onMove: (byte: nu
     let finger: { id: number; x: number; y: number; timer: number; byte: number | null } | null = null;
 
     const look = (x: number, y: number) => {
-      const box = grid.getBoundingClientRect();
+      const area = home.getBoundingClientRect();
+      const [top, left] = [area.top + grid.offsetTop, area.left + grid.offsetLeft];
+      const box = { top, left, width: grid.offsetWidth, height: grid.offsetHeight, bottom: top + grid.offsetHeight };
       const cell = (at: number, size: number) => Math.min(15, Math.max(0, Math.floor((at / size) * 16)));
       const next = cell(y - box.top, box.height) * 16 + cell(x - box.left, box.width);
       const el = loupe.current;
       if (el) {
-        const { left, top, width } = home.getBoundingClientRect();
         const half = el.offsetWidth / 2;
-        const middle = Math.min(width - half, Math.max(half, x - left));
-        el.style.translate = `${middle - half}px ${Math.min(box.bottom, Math.max(box.top, y)) - top - el.offsetHeight - LIFT}px`;
+        const middle = Math.min(area.width - half, Math.max(half, x - area.left));
+        el.style.translate = `${middle - half}px ${Math.min(box.bottom, Math.max(box.top, y)) - area.top - el.offsetHeight - LIFT}px`;
         el.dispatchEvent(new Event('drawn'));
       }
       if (next === finger!.byte) return;

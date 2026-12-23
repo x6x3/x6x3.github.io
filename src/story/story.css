@@ -25,6 +25,10 @@
   white-space: nowrap;
 }
 
+.reading .enc .b {
+  position: relative;
+}
+
 /* Four languages */
 
 .tongues {
@@ -466,6 +470,26 @@
 
 .sieve {
   position: relative;
+}
+
+.depth {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.sieve[data-slab] .bytes-grid {
+  position: relative;
+  z-index: 1;
+}
+
+.sieve:is([data-slab='flat'], [data-slab='lean']) i,
+.sieve[data-slab='lean'] [data-opens] > span {
+  opacity: 0 !important;
+}
+
+.sieve[data-slab='flat'] [data-byte] > span {
+  opacity: 1;
 }
 
 .loupe {

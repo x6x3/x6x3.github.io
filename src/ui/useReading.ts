@@ -1,36 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 
-/**
- * Index of the last block whose top has passed the reading line, -1 before the first,
- * null until the page is hydrated. Both arguments are read again after every resize.
- */
-export function useReading(blocks: () => Iterable<Element> | undefined, line: () => number) {
-  const [index, setIndex] = useState<number | null>(null);
-  const latest = useRef({ blocks, line });
+export function useReading(list: () => Iterable<Element> | undefined, line: () => number) {
+  const [at, set] = useState<number | null>(null);
+  const last = useRef({ list, line });
 
   useEffect(() => {
-    latest.current = { blocks, line };
+    last.current = { list, line };
   });
 
   useEffect(() => {
-    let observer: IntersectionObserver | undefined;
-    const watch = () => {
-      observer?.disconnect();
-      const list = [...(latest.current.blocks() ?? [])];
-      const y = Math.round(latest.current.line());
-      const find = () => setIndex(list.filter((el) => el.getBoundingClientRect().top <= y + 1).length - 1);
-      // Everything above the line counts, so a jump past several blocks is noticed too.
-      observer = new IntersectionObserver(find, { rootMargin: `99999px 0px ${y + 1 - innerHeight}px` });
-      for (const el of list) observer.observe(el);
+    let view: IntersectionObserver | undefined;
+    const look = () => {
+      view?.disconnect();
+      const all = [...(last.current.list() ?? [])];
+      const y = Math.round(last.current.line());
+      const find = () => set(all.filter((el) => el.getBoundingClientRect().top <= y + 1).length - 1);
+      view = new IntersectionObserver(find, { rootMargin: `99999px 0px ${y + 1 - innerHeight}px` });
+      for (const el of all) view.observe(el);
       find();
     };
-    watch();
-    addEventListener('resize', watch);
+    look();
+    addEventListener('resize', look);
     return () => {
-      observer?.disconnect();
-      removeEventListener('resize', watch);
+      view?.disconnect();
+      removeEventListener('resize', look);
     };
   }, []);
 
-  return index;
+  return at;
 }

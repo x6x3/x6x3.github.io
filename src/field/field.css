@@ -31,3 +31,7 @@
     display: none;
   }
 }
+
+.site-footer .gather {
+  margin-top: calc(32px + var(--screen) * 0.3);
+}

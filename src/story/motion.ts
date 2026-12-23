@@ -1,10 +1,11 @@
 import { gsap } from '../motion/gsap';
 import { follow } from '../motion/scroll';
-import { KEY, languages as sources } from '../content/machine';
+import { languages as sources } from '../content/machine';
 import type { Clip } from '../mark/clip';
 import { MARK } from '../mark/poses';
 import { draw, hand, type Rig } from '../mark/rig';
 import { climb, walker } from './acts';
+import { cap, far, mix, part as span, slab, soft, type Plan } from './deep';
 import { beats, played, shared, tokens } from './model';
 
 type Timeline = gsap.core.Timeline;
@@ -30,6 +31,23 @@ function act(tl: Timeline, person: Element, move: Clip, at: number, rate: number
     also?.(rig, now.t);
   };
   tl.fromTo(now, { t: 0 }, { t: move.long, duration: move.long * rate, onUpdate: show, data: () => (draw(person, MARK), undo?.()) }, at);
+}
+
+const quad = gsap.parseEase('power2.inOut');
+
+function roll(tl: Timeline, els: HTMLElement[], at: number, long: number, from: number, to: number) {
+  const now = { t: 0 };
+  const lag = els.length > 1 ? 0.45 / (els.length - 1) : 0;
+  const show = () => els.forEach((el, i) => {
+    const a = mix(from, to, quad(span(now.t, [i * lag, i * lag + 0.55])));
+    const w = Math.abs(a);
+    const turn = (a * Math.PI) / 2;
+    el.style.opacity = w === 1 ? '0' : w ? `${Math.cos(turn) ** 0.8}` : '';
+    el.style.transform = w && w < 1
+      ? `perspective(${far()}px) translate3d(0,${(-0.75 * Math.sin(turn)).toFixed(3)}em,${(0.75 * (Math.cos(turn) - 1)).toFixed(3)}em) rotateX(${turn.toFixed(4)}rad)`
+      : '';
+  });
+  tl.fromTo(now, { t: 0 }, { t: 1, duration: long, onUpdate: show, data: () => els.forEach((el) => (el.style.opacity = el.style.transform = '')) }, at);
 }
 
 type Drive = (tl: Timeline, el: Element, options: Parameters<typeof follow>[2], fn?: (p: number) => void) => void;
@@ -70,7 +88,7 @@ export function languages(root: HTMLElement, pinned: boolean) {
           const rest = all(line, '.t:not(.core)');
           tl.fromTo(line, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0);
           tl.from(all(line, '.tongue-icon'), { x: -14, duration: 0.8, ease: 'power2.out' }, 0.2);
-          if (rest.length) tl.from(rest, { opacity: 0, x: 12, duration: 0.4, stagger: { amount: 0.4 }, ease: 'power2.out' }, 0.2);
+          if (rest.length) roll(tl, rest, 0.2, 0.8, -1, 0);
           drive(tl, line, { from: edge, to: edge - 0.11 });
         }
       }
@@ -90,8 +108,8 @@ export function languages(root: HTMLElement, pinned: boolean) {
       const stay = [new Set(pairs.map(([a]) => a)), new Set(pairs.map(([, b]) => b))];
       const leaving = code[i].filter((_, k) => !stay[0].has(k));
       const coming = code[i + 1].filter((_, k) => !stay[1].has(k));
-      fade(tl, leaving, 1, 0, t, 0.12, { amount: 0.06 });
-      fade(tl, coming, 0, 1, t + 0.38, 0.12, { amount: 0.06 });
+      if (leaving.length) roll(tl, leaving, t - 0.04, 0.24, 0, 1);
+      if (coming.length) roll(tl, coming, t + 0.3, 0.26, -1, 0);
       fade(tl, names[i], 1, 0.5, t + 0.2, 0.14);
       fade(tl, names[i + 1], 0.5, 1, t + 0.2, 0.14);
       pairs.forEach(([a, b], k) => {
@@ -113,8 +131,9 @@ export function languages(root: HTMLElement, pinned: boolean) {
   });
 }
 
-/** The crossing lines, followed point by point. */
-const across = (u: number) => u * u * (3 - 2 * u);
+const LIT = [243, 244, 245];
+const DIM = [164, 168, 175];
+const LOW = [107, 111, 118];
 const down = (u: number) => 1.5 * u * (1 - u) + u ** 3;
 
 function unfold(tl: Timeline, row: HTMLElement, mem: DOMRect[], t: number, long: number) {
@@ -123,14 +142,34 @@ function unfold(tl: Timeline, row: HTMLElement, mem: DOMRect[], t: number, long:
   const fall = long * 0.5;
   tl.fromTo(cross, { yPercent: -100 }, { yPercent: 0, duration: fall, ease: down }, t);
   tl.fromTo(cross.firstElementChild, { yPercent: 100 }, { yPercent: 0, duration: fall, ease: down }, t);
-  const middle = ({ left, width }: DOMRect) => left + width / 2;
-  enc.map(box).forEach((to, k) => {
-    // One behind the other, so no two meet where the lines cross.
-    const at = t + (3 - k) * long * 0.17;
-    tl.fromTo(enc[k], { x: middle(mem[3 - k]) - middle(to) }, { x: 0, duration: fall, ease: across }, at);
-    tl.fromTo(enc[k], { y: mem[0].top - to.top }, { y: 0, duration: fall, ease: down }, at);
-    tl.fromTo(enc[k], { opacity: 0 }, { opacity: 1, duration: fall * 0.4 }, at + fall * 0.1);
-  });
+  const seats = enc.map(box);
+  const axis = (seats[0].left + seats[3].right) / 2;
+  const rise = mem[0].top + mem[0].height / 2 - seats[0].top - seats[0].height / 2;
+  const size = mem[0].height / seats[0].height;
+  const eye = far();
+  const now = { t: 0 };
+  const top = row.querySelector<HTMLElement>('.mem')!;
+  const show = () => {
+    const u = now.t;
+    top.style.cssText = u && u < 1 ? 'position:relative;z-index:300;background:var(--page)' : '';
+    const turn = Math.PI * (1 - soft(cap((u - 0.08) / 0.84)));
+    enc.forEach((el, k) => {
+      const css = el.style;
+      css.opacity = `${u ? 1 : 0}`;
+      if (u === 1) return (css.transform = css.zIndex = css.background = css.color = '');
+      const arm = seats[k].left + seats[k].width / 2 - axis;
+      const z = arm * Math.sin(turn);
+      const near = eye / (eye - z);
+      const x = arm * Math.cos(turn) * near - arm;
+      const y = rise * (1 - down(u)) + z * 0.3;
+      css.zIndex = `${Math.round(z) + 200}`;
+      css.background = 'var(--page)';
+      const lit = Math.sin(turn) * Math.sign(arm);
+      css.color = `rgb(${DIM.map((c, n) => Math.round(mix(c, lit > 0 ? LIT[n] : LOW[n], Math.abs(lit)))).join(' ')})`;
+      css.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${(mix(size, 1, soft(u)) * near).toFixed(4)})`;
+    });
+  };
+  tl.fromTo(now, { t: 0 }, { t: 1, duration: long, onUpdate: show, data: () => [top, ...enc].forEach((el) => (el.style.cssText = '')) }, t);
   tl.fromTo(row.querySelector('.head'), { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: long * 0.6, ease: 'power2.out' }, t + long * 0.75);
 }
 
@@ -242,36 +281,19 @@ function walk(tl: Timeline, floors: HTMLElement[], lane: number, t: number, beat
   gsap.set(result, { opacity: 0 });
 }
 
-function found(tl: Timeline, part: HTMLElement, t: number, cell?: Element) {
+function found(tl: Timeline, part: HTMLElement, t: number) {
   const flight = part.querySelector<HTMLElement>('.found')!;
   const name = flight.querySelector<HTMLElement>('.found-name')!;
   const [mark, six, gap, three] = [...name.children] as HTMLElement[];
   const [letter, x] = [...gap.children];
   const digits = [six, three];
-  const seats = digits.map(box);
-  const advance = seats[0].width;
+  const advance = box(six).width;
 
   // Room for the 0 while it stands beside the x.
   const aside = advance * 0.5;
   tl.fromTo(name, { x: advance * 0.5 + aside }, { x: aside, duration: 0.26, ease: 'power3.inOut' }, t + 0.5);
   tl.to(name, { x: 0, duration: 0.42, ease: 'sine.inOut' }, t + 1.2);
-  tl.fromTo(three, { x: -advance }, { x: 0, duration: 0.26, ease: 'power3.inOut' }, t + 0.5);
-  if (cell) {
-    const from = box(cell.lastElementChild!);
-    const lift = from.top + from.height / 2 - box(cell.closest('.sieve')!).top - (seats[0].top + seats[0].height / 2 - box(flight).top);
-    tl.fromTo(flight, { opacity: 0 }, { opacity: 1, duration: 0.0001 }, t);
-    const small = from.width / (advance * 2);
-    const apart = 50 * (1 - small);
-    const way = from.left + from.width / 4 - (seats[0].left + advance + aside) - (advance * apart) / 100;
-    digits.forEach((digit, k) => {
-      // Both grow and part by the same measure, so they never touch. The pair sets off a little later, on an arc.
-      const end = k ? -advance : 0;
-      tl.fromTo(digit, { scale: small, xPercent: k ? -apart : apart }, { scale: 1, xPercent: 0, duration: 0.4, ease: 'power2.inOut' }, t);
-      tl.fromTo(digit, { y: lift }, { y: 0, duration: 0.4, ease: 'power2.inOut' }, t);
-      tl.fromTo(digit, { x: end + way }, { x: end, duration: 0.38, ease: 'power3.inOut' }, t + 0.04);
-    });
-    tl.fromTo(mark, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.14, ease: 'power2.out' }, t + 0.36);
-  }
+  tl.fromTo(mark, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.14, ease: 'power2.out' }, t + 0.36);
   const code = [mark, ...digits];
   tl.to(code, { opacity: 0.5, duration: 0.14 }, t + 0.62);
   fade(tl, letter, 0, 1, t + 0.68, 0.1);
@@ -283,37 +305,31 @@ function found(tl: Timeline, part: HTMLElement, t: number, cell?: Element) {
   act(tl, mark, climb, t + 1.14, 0.52);
 }
 
-function sieve(part: HTMLElement) {
-  let last: number | null = null;
-  return (p: number) => {
-    const byte = p >= 1 ? null : Math.floor(p * 256);
-    if (byte === last) return;
-    last = byte;
-    part.dispatchEvent(new CustomEvent('test', { detail: byte }));
+function test(part: HTMLElement, plan: Plan, held: boolean) {
+  const deck = slab(part, plan, held);
+  let last: number | null | undefined;
+  const say = (byte: number | null) => {
+    if (byte !== last) part.dispatchEvent(new CustomEvent('test', { detail: (last = byte) }));
   };
-}
-
-function sweep(tl: Timeline, part: HTMLElement, t: number, long: number) {
-  const cells = all(part, '[data-byte]');
-  const one = long / 24;
-  const digits = cells.map((cell) => cell.lastElementChild!);
-  const [found] = digits.splice(KEY, 1);
-  const dots = cells.map((cell) => cell.firstElementChild!);
-  // Each number closes into the dot it leaves behind. One does not.
-  tl.fromTo(digits, { opacity: 1, scale: 1 }, { opacity: 0, scale: 0.3, duration: one, stagger: { amount: long - one }, ease: 'power1.in', immediateRender: false }, t);
-  const met = t + (KEY / 256) * (long - one);
-  tl.fromTo(found, { scale: 1 }, { scale: 1.6, duration: one * 1.5, ease: 'power2.out', immediateRender: false }, met);
-  tl.fromTo(found, { scale: 1.6 }, { scale: 1, duration: one * 3, ease: 'power2.inOut', immediateRender: false }, met + one * 2);
-  fade(tl, dots, 0, 1, t + one / 2, one / 2, { amount: long - one });
-  gsap.set(digits, { opacity: 1 });
-  gsap.set(dots, { opacity: 0 });
+  const hold = () => deck.hold();
+  part.addEventListener('hold', hold);
+  return {
+    deck,
+    show: (t: number) => {
+      deck.show(t);
+      say(deck.byte(t));
+    },
+    stop: () => {
+      part.removeEventListener('hold', hold);
+      deck.stop();
+      say(null);
+    },
+  };
 }
 
 export function reading(root: HTMLElement, pinned: boolean) {
   const [first, second, third] = all(root, '.part');
   const floors = all(second, '.floor');
-  const cell = third.querySelector(`[data-byte="${KEY}"]`)!;
-  const test = sieve(third);
   let undo = () => {};
 
   const stop = scenes((drive) => {
@@ -326,12 +342,22 @@ export function reading(root: HTMLElement, pinned: boolean) {
       walk(b, floors, 0, 0, 0.5);
       walk(b, floors, 1, 0.2, 0.5);
       drive(b, second.querySelector('.trace')!, { from: 0.7, to: 0.78 });
+      const last = third.querySelector('.found')!;
       const c = paused();
-      sweep(c, third, 0, 1);
-      drive(c, third.querySelector('.sieve')!, { from: 0.6, to: 0.55 }, test);
-      const d = paused();
-      found(d, third, 0);
-      drive(d, third.querySelector('.found')!, { from: 0.86, to: 0.62 });
+      const unit = (0.24 * innerHeight + box(last).height) / 1.66;
+      const area = box(third.querySelector('.sieve')!);
+      const away = box(last).top - area.top;
+      const from = Math.min(0.6, Math.max(0.42, 1.02 - area.height / innerHeight));
+      const run = ((from - 0.55) * innerHeight + area.height) / unit;
+      const go = Math.max(run * 0.42, (away - (0.86 - from) * innerHeight) / unit);
+      const seen = (from * innerHeight + area.height * 0.15 - 90) / unit;
+      const plan: Plan = { lean: [0.04, 0.34], run: [0.14, run], fly: [Math.min(go, Math.max(seen, run * 0.42)), go + 0.5], flat: [run, run + 0.32] };
+      const deal = test(third, plan, false);
+      found(c, third, go + 0.1);
+      const long = Math.max(c.duration(), run + 0.34);
+      c.set({}, {}, long);
+      drive(c, last, { from: from + away / innerHeight, to: from + (away + box(last).height - long * unit) / innerHeight }, (p) => deal.show(p * long));
+      undo = deal.stop;
       return;
     }
 
@@ -369,26 +395,28 @@ export function reading(root: HTMLElement, pinned: boolean) {
     drive(b, second, HELD);
 
     const c = paused();
-    const grid = third.querySelector('.bytes-grid')!;
-    const swept = 0.95;
-    sweep(c, third, 0.02, swept - 0.02);
-    fade(c, grid, 1, 0, 1.6, 0.2);
-    found(c, third, 1.58, cell);
+    const plan: Plan = { lean: [0.08, 0.42], run: [0.16, 1.24], fly: [1.24, 1.98], gone: [1.26, 1.78] };
+    const bits = test(third, plan, true);
+    found(c, third, 1.58);
     c.set({}, {}, played.tools);
-    drive(c, third, HELD, (p) => test((p * played.tools) / swept));
+    drive(c, third, HELD, (p) => bits.show(p * played.tools));
 
     const reach = () => {
       const pace = beats.tools.length / played.tools;
-      const p = -box(third).top / innerHeight;
-      if (p < swept * pace || p > 1.5 * pace) scrollBy({ top: (1.15 * pace - p) * innerHeight, behavior: 'instant' });
+      const top = -box(third).top / innerHeight;
+      if (top >= 0 && top <= plan.fly[0] * pace) return bits.deck.hold();
+      bits.deck.hold(0.05);
+      scrollBy({ top: (0.05 * pace - top) * innerHeight, behavior: 'instant' });
     };
     third.addEventListener('reach', reach);
-    undo = () => third.removeEventListener('reach', reach);
+    undo = () => {
+      third.removeEventListener('reach', reach);
+      bits.stop();
+    };
   });
 
   return () => {
     undo();
     stop();
-    test(1);
   };
 }
