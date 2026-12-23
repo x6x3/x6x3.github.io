@@ -1,17 +1,17 @@
 import { useLayoutEffect, type RefObject } from 'react';
 
 function fits(el: HTMLElement) {
-  const [scene, words, frame] = ['.scene', '.views', '.frame'].map((name) => el.querySelector<HTMLElement>(name)!);
-  const { paddingTop, paddingBottom, rowGap } = getComputedStyle(scene);
-  const stacked = words.offsetTop > frame.offsetTop + frame.offsetHeight / 2 && words.offsetLeft < frame.offsetLeft + 1;
-  const room = scene.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
-  return words.offsetHeight + (stacked ? frame.offsetHeight + parseFloat(rowGap) : 0) <= room;
+  const [scn, wrds, frm] = ['.scene', '.views', '.frame'].map((name) => el.querySelector<HTMLElement>(name)!);
+  const { paddingTop: pt, paddingBottom: pb, rowGap: rgap } = getComputedStyle(scn);
+  const stkd = wrds.offsetTop > frm.offsetTop + frm.offsetHeight / 2 && wrds.offsetLeft < frm.offsetLeft + 1;
+  const room = scn.clientHeight - parseFloat(pt) - parseFloat(pb);
+  return wrds.offsetHeight + (stkd ? frm.offsetHeight + parseFloat(rgap) : 0) <= room;
 }
 
-export function useStage(ref: RefObject<HTMLElement | null>) {
+export function useS(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = ref.current!;
-    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const stl = matchMedia('(prefers-reduced-motion: reduce)');
     let turn = 0;
     let stop: (() => void) | undefined;
     const rest = () => {
@@ -20,32 +20,32 @@ export function useStage(ref: RefObject<HTMLElement | null>) {
       stop = undefined;
       delete el.dataset.live;
     };
-    const start = async () => {
+    const strt = async () => {
       rest();
-      if (still.matches) return;
+      if (stl.matches) return;
       el.dataset.live = '';
       if (!fits(el)) return rest();
       const now = turn;
-      const motion = await import('./stage').catch(() => null);
+      const move = await import('./stage').catch(() => null);
       if (now !== turn) return;
-      if (motion) stop = motion.stage(el);
+      if (move) stop = move.stg(el);
       else rest();
     };
-    start();
-    const before = el.previousElementSibling ?? el;
-    const size = () => `${before.clientWidth} ${before.clientHeight}`;
+    strt();
+    const prev = el.previousElementSibling ?? el;
+    const size = () => `${prev.clientWidth} ${prev.clientHeight}`;
     let last = size();
-    const sizes = new ResizeObserver(() => {
+    const szs = new ResizeObserver(() => {
       if (size() === last) return;
       last = size();
-      start();
+      strt();
     });
-    sizes.observe(before);
-    still.addEventListener('change', start);
+    szs.observe(prev);
+    stl.addEventListener('change', strt);
     return () => {
       rest();
-      sizes.disconnect();
-      still.removeEventListener('change', start);
+      szs.disconnect();
+      stl.removeEventListener('change', strt);
     };
   }, [ref]);
 }

@@ -1,11 +1,10 @@
 .tongues,
 .reading {
-  --quiet: #85898f;
+  --qt: #85898f;
   --hair: rgb(243 244 245 / 0.16);
-  /* The caps in vw only matter to readers with larger browser text: twelve pairs keep their gaps, and code its lines. */
   --byte: min(clamp(0.9375rem, 4.4vw, 1.75rem), 4.7vw);
   --code: min(clamp(0.8125rem, 0.62rem + 0.75vw, 1.0625rem), 4.2vw);
-  --clear-bar: calc(var(--bar, 72px) + 24px);
+  --clbr: calc(var(--bar, 72px) + 24px);
 }
 
 .tongues code,
@@ -29,11 +28,9 @@
   position: relative;
 }
 
-/* Four languages */
-
 .tongues {
-  padding-block: var(--section);
-  scroll-margin-top: calc(-1 * var(--section) + 8px);
+  padding-block: var(--sect);
+  scroll-margin-top: calc(-1 * var(--sect) + 8px);
 }
 
 .tongues-head p {
@@ -44,7 +41,7 @@
 
 .sources {
   display: grid;
-  gap: clamp(56px, var(--screen) * 0.12, 112px);
+  gap: clamp(56px, var(--scrn) * 0.12, 112px);
   padding-block: 64px 48px;
 }
 
@@ -56,7 +53,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  color: var(--heading);
+  color: var(--head);
   font-size: 1.125rem;
   font-weight: 500;
   line-height: 1.3;
@@ -95,7 +92,7 @@
 }
 
 .source .core {
-  color: var(--heading);
+  color: var(--head);
   font-weight: 600;
 }
 
@@ -107,7 +104,7 @@
 
 .tongues-bytes::before {
   position: absolute;
-  inset: -40px calc(-1 * var(--margin)) 0;
+  inset: -40px calc(-1 * var(--mrgn)) 0;
   background: linear-gradient(rgb(9 10 11 / 0), var(--page) 40px);
   content: '';
 }
@@ -117,7 +114,7 @@
   display: grid;
   grid-template-columns: repeat(12, 1fr);
   padding-block: 20px calc(24px + env(safe-area-inset-bottom));
-  color: var(--heading);
+  color: var(--head);
   font-size: var(--byte);
   line-height: 1.2;
 }
@@ -127,11 +124,9 @@
   display: inline-block;
 }
 
-/* How I read software */
-
 .reading {
   overflow-x: clip;
-  padding-bottom: var(--section);
+  padding-bottom: var(--sect);
   scroll-margin-top: -32px;
 }
 
@@ -147,7 +142,7 @@
 }
 
 .part + .part {
-  padding-top: var(--section);
+  padding-top: var(--sect);
 }
 
 .part-copy p {
@@ -162,7 +157,7 @@
 
 .part-copy .part-note {
   margin-top: 28px;
-  color: var(--heading);
+  color: var(--head);
 }
 
 .part-figure {
@@ -176,7 +171,7 @@
 
 .reading .ins {
   display: block;
-  color: var(--heading);
+  color: var(--head);
   font-size: var(--ins);
   line-height: 1.3;
   white-space: nowrap;
@@ -202,7 +197,7 @@
 
 .decode ol {
   display: grid;
-  gap: clamp(36px, var(--screen) * 0.055, 56px);
+  gap: clamp(36px, var(--scrn) * 0.055, 56px);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -225,7 +220,7 @@
 }
 
 .mem {
-  color: var(--heading);
+  color: var(--head);
   font-size: var(--mem);
 }
 
@@ -268,7 +263,7 @@
 
 .trace {
   --ins: clamp(1.0625rem, 4.9vw, 1.375rem);
-  --walker: 38px;
+  --walk: 38px;
 }
 
 .floors {
@@ -303,13 +298,13 @@
 .cell {
   position: relative;
   display: block;
-  color: var(--quiet);
+  color: var(--qt);
   font-size: 0.9375rem;
   line-height: 1.45;
 }
 
 .cell[data-match] {
-  color: var(--heading);
+  color: var(--head);
 }
 
 .cell code {
@@ -318,12 +313,12 @@
 }
 
 .cell[data-match] code {
-  color: var(--heading);
+  color: var(--head);
 }
 
 .cell:not(.last) .told {
   display: block;
-  padding-left: calc(var(--walker) + 16px);
+  padding-left: calc(var(--walk) + 16px);
 }
 
 .told > * {
@@ -334,7 +329,7 @@
   display: flex;
   align-items: flex-end;
   gap: 16px;
-  min-height: calc(var(--walker) * 1.4 + 4px);
+  min-height: calc(var(--walk) * 1.4 + 4px);
 }
 
 .cell.last .told code {
@@ -345,18 +340,18 @@
 .walker {
   position: relative;
   display: block;
-  width: var(--walker);
+  width: var(--walk);
   color: var(--body);
 }
 
 .cell[data-match] .walker {
-  color: var(--heading);
+  color: var(--head);
 }
 
 .walker svg {
   display: block;
   width: 100%;
-  height: calc(var(--walker) * 1.4);
+  height: calc(var(--walk) * 1.4);
   overflow: visible;
   will-change: transform;
 }
@@ -368,7 +363,7 @@
 [data-live='flow'] .cell {
   display: flex;
   align-items: flex-end;
-  min-height: calc(var(--walker) * 1.4 + 22px);
+  min-height: calc(var(--walk) * 1.4 + 22px);
 }
 
 [data-live] .carried {
@@ -395,13 +390,11 @@
   line-height: 1;
 }
 
-/* 256 bytes */
-
 .bytes-grid {
   display: grid;
   width: 100%;
   max-width: 600px;
-  font-size: min(clamp(0.75rem, 0.6rem + 0.62vw, 0.9375rem), var(--digit, 3.75vw));
+  font-size: min(clamp(0.75rem, 0.6rem + 0.62vw, 0.9375rem), var(--dig, 3.75vw));
   line-height: 1;
 }
 
@@ -416,7 +409,7 @@
   place-items: center;
   aspect-ratio: 1;
   border-radius: 28%;
-  color: var(--heading);
+  color: var(--head);
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
@@ -518,7 +511,7 @@
 }
 
 .loupe code {
-  color: var(--heading);
+  color: var(--head);
   font-size: 1.75rem;
   font-weight: 500;
   line-height: 1;
@@ -546,7 +539,7 @@
 }
 
 .trial dt {
-  color: var(--heading);
+  color: var(--head);
   font-size: 0.9375rem;
 }
 
@@ -554,8 +547,6 @@
   margin: 0;
   color: var(--dim);
 }
-
-/* Room for the longer of the two answers, so nothing below moves when a byte gets through. */
 .trial dd {
   display: grid;
 }
@@ -571,15 +562,13 @@
 }
 
 .trial[data-match] dd {
-  color: var(--heading);
+  color: var(--head);
 }
 
-/* 0x63, c, 0x6x3 */
-
 .found {
-  --size: min(28.5vw, var(--screen) * 0.34, 19rem);
+  --size: min(28.5vw, var(--scrn) * 0.34, 19rem);
   padding-top: 32px;
-  color: var(--heading);
+  color: var(--head);
 }
 
 .found-name {
@@ -595,8 +584,6 @@
   width: 1ch;
   line-height: 0.86;
 }
-
-/* Its box has room for the 0 where it starts, and a layer of its own: Safari leaves traces of what moves without one. */
 .found-mark {
   flex: none;
   width: 1.176em;
@@ -614,7 +601,6 @@
   grid-area: 1 / 1;
 }
 
-
 .found-gap > :first-child {
   font-family: var(--sans);
   text-align: center;
@@ -627,8 +613,6 @@
   line-height: 1.35;
 }
 
-/* Two columns, where there is width but no height to keep a scene in place, and before one starts. */
-
 @media (min-width: 800px) and (max-height: 699.98px), (min-width: 1000px) {
   .tongues:not([data-live='pin']) {
     display: grid;
@@ -640,12 +624,12 @@
   .tongues:not([data-live='pin']) .sources {
     --code: min(clamp(0.8125rem, 0.62rem + 0.75vw, 1.0625rem), 2.2vw);
     padding-block: 0 64px;
-    gap: clamp(72px, var(--screen) * 0.2, 128px);
+    gap: clamp(72px, var(--scrn) * 0.2, 128px);
   }
 
   .tongues:not([data-live='pin']) .tongues-head {
     position: sticky;
-    top: var(--clear-bar);
+    top: var(--clbr);
     align-self: start;
   }
 
@@ -656,15 +640,13 @@
   .tongues:not([data-live='pin']) .bytes {
     font-size: min(clamp(0.9375rem, 1.6vw, 1.375rem), 2vw);
   }
-
-  /* The bytes come out of the row above, over its shade. */
   .reading[data-live='flow'] .decode {
     position: relative;
     z-index: 2;
   }
 
   .bytes-grid {
-    --digit: 1.9vw;
+    --dig: 1.9vw;
   }
 
   .reading:not([data-live='pin']) .part {
@@ -680,7 +662,7 @@
 @media (min-width: 800px) and (min-height: 540px) and (max-height: 699.98px), (min-width: 1000px) and (min-height: 540px) {
   .reading:not([data-live='pin']) .part:not(.tools) .part-words {
     position: sticky;
-    top: var(--clear-bar);
+    top: var(--clbr);
     align-self: start;
   }
 }
@@ -696,7 +678,7 @@
 @media (min-width: 1200px), (min-width: 1000px) and (min-height: 700px) {
   .trace {
     --ins: clamp(1rem, 1.5vw, 1.375rem);
-    --walker: clamp(38px, 3.2vw, 46px);
+    --walk: clamp(38px, 3.2vw, 46px);
   }
 
   .floor {
@@ -710,19 +692,17 @@
   }
 }
 
-/* Scenes held in place by position: sticky, each as long as its --length in window heights. */
-
 [data-live='pin'] {
   --code: clamp(1rem, 1.39vw, 1.25rem);
-  --byte: clamp(1.75rem, min(3.05vw, var(--screen) * 0.05), 3rem);
+  --byte: clamp(1.75rem, min(3.05vw, var(--scrn) * 0.05), 3rem);
   --rail: calc((100% - 5vw) * 0.41);
   padding-block: 0;
 }
 
 .tongues[data-live='pin'] {
   display: grid;
-  height: calc(var(--screen) * (var(--length) + 1));
-  scroll-margin-top: calc(-1 * var(--clear, 0px));
+  height: calc(var(--scrn) * (var(--len) + 1));
+  scroll-margin-top: calc(-1 * var(--clr, 0px));
 }
 
 .tongues[data-live='pin'] .tongues-body {
@@ -735,11 +715,11 @@
   bottom: auto;
   grid-area: 1 / 1;
   align-self: start;
-  height: var(--screen);
+  height: var(--scrn);
 }
 
 .tongues[data-live='pin'] :is(.tongues-head, .sources) {
-  margin-bottom: calc(var(--screen) * var(--tail));
+  margin-bottom: calc(var(--scrn) * var(--tail));
 }
 
 .tongues[data-live='pin'] .tongues-head {
@@ -747,7 +727,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: clamp(32px, 5vw, 80px);
   align-content: start;
-  padding-top: calc(var(--bar, 72px) + var(--screen) * 0.075);
+  padding-top: calc(var(--bar, 72px) + var(--scrn) * 0.075);
   font-size: 1.25rem;
 }
 
@@ -760,7 +740,7 @@
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: auto 1fr;
   gap: 0;
-  padding: calc(var(--screen) * 0.44) 0 0;
+  padding: calc(var(--scrn) * 0.44) 0 0;
 }
 
 .tongues[data-live='pin'] .source {
@@ -770,7 +750,7 @@
 .tongues[data-live='pin'] pre {
   grid-row: 2;
   grid-column: 1 / -1;
-  margin-top: calc(var(--screen) * 0.045);
+  margin-top: calc(var(--scrn) * 0.045);
 }
 
 .tongues[data-live='pin'] .source [data-number]::after {
@@ -778,7 +758,7 @@
   top: calc(100% + 6px);
   left: 50%;
   width: 1px;
-  height: calc(var(--screen) * 0.12);
+  height: calc(var(--scrn) * 0.12);
   background: linear-gradient(rgb(243 244 245 / 0.55), rgb(243 244 245 / 0));
   content: '';
 }
@@ -789,26 +769,26 @@
 
 .tongues[data-live='pin'] .bytes {
   position: absolute;
-  top: calc(var(--screen) * 0.82);
+  top: calc(var(--scrn) * 0.82);
   right: 0;
   left: 0;
   padding: 0;
 }
 
 .reading[data-live='pin'] {
-  scroll-margin-top: calc(var(--screen) * -1.15 - var(--clear, 0px));
+  scroll-margin-top: calc(var(--scrn) * -1.15 - var(--clr, 0px));
 }
 
 .reading[data-live='pin'] .part {
   grid-template-columns: var(--rail) minmax(0, 1fr);
   gap: 0 5vw;
-  height: calc(var(--screen) * (var(--length) + 1));
+  height: calc(var(--scrn) * (var(--len) + 1));
   padding: 0;
 }
 
 .tongues[data-live='pin'] + .reading[data-live='pin'],
 .reading[data-live='pin'] .part + .part {
-  margin-top: calc(var(--screen) * var(--overlap) * -1);
+  margin-top: calc(var(--scrn) * var(--lap) * -1);
 }
 
 .reading[data-live='pin'] :is(.part-words, .part-figure, .found) {
@@ -816,21 +796,21 @@
   top: 0;
   grid-row: 1;
   align-self: start;
-  height: var(--screen);
+  height: var(--scrn);
 }
 
 .reading[data-live='pin'] .part-words {
   display: grid;
   align-content: center;
   grid-column: 1;
-  margin-top: calc(var(--screen) * var(--text));
-  margin-bottom: calc(var(--screen) * var(--leave));
+  margin-top: calc(var(--scrn) * var(--text));
+  margin-bottom: calc(var(--scrn) * var(--left));
   padding-top: var(--bar, 72px);
 }
 
 .reading[data-live='pin'] h2 {
   position: absolute;
-  top: calc(var(--bar, 72px) + var(--screen) * 0.075);
+  top: calc(var(--bar, 72px) + var(--scrn) * 0.075);
   padding: 0;
 }
 
@@ -854,16 +834,16 @@
 }
 
 [data-live='pin'] .floor {
-  padding-block: calc(var(--screen) * 0.028);
+  padding-block: calc(var(--scrn) * 0.028);
 }
 
 [data-live='pin'] .bytes-grid {
-  max-width: min(100%, var(--screen) - var(--bar, 72px) - 96px);
+  max-width: min(100%, var(--scrn) - var(--bar, 72px) - 96px);
   margin-inline: auto;
 }
 
 .reading[data-live='pin'] .found {
-  --size: min(21vw, var(--screen) * 0.38);
+  --size: min(21vw, var(--scrn) * 0.38);
   display: grid;
   grid-column: 1 / -1;
   align-content: center;
@@ -875,7 +855,7 @@
 @media (prefers-contrast: more) {
   .tongues,
   .reading {
-    --quiet: var(--dim);
+    --qt: var(--dim);
     --hair: var(--dim);
   }
 }
@@ -883,7 +863,7 @@
 @media (forced-colors: active) {
   .tongues,
   .reading {
-    --quiet: CanvasText;
+    --qt: CanvasText;
     --hair: CanvasText;
   }
 

@@ -1,57 +1,57 @@
 import type { ReactNode } from 'react';
-import { formOf, type Release } from '../content/project';
-import { Bytes } from './Bytes';
-import { Entry } from './Entry';
+import { frof, type Rel } from '../content/project';
+import { Byts } from './Bytes';
+import { Ent } from './Entry';
 import { Clip, Shot } from './Media';
-import { Links, Tile } from './Parts';
-import { Views } from './Views';
+import { Lnks, Tile } from './Parts';
+import { Vws } from './Views';
 
-const Single = ({ text, children }: { text?: string; children: ReactNode }) => (
+const Sngl = ({ text, children }: { text?: string; children: ReactNode }) => (
   <div className="single" data-told={text ? '' : undefined}>
     {text && <p data-calm>{text}</p>}
     {children}
   </div>
 );
 
-function Scene(release: Release) {
-  const { slug, title, sentence, role, evidence, mark, views, video } = release;
+function Scn(rel: Rel) {
+  const { slug, ttl: titl, sent: sntn, role, evid: evdn, mark, vws: view, vid: vd } = rel;
   return (
     <article id={`work-${slug}`} className="release" aria-labelledby={`work-${slug}-title`}>
       <div className="release-title" data-calm>
         {mark && <Tile mark={mark} />}
-        <h3 translate="no" id={`work-${slug}-title`}>{title}</h3>
+        <h3 translate="no" id={`work-${slug}-title`}>{titl}</h3>
       </div>
       <div className="release-copy" data-calm>
-        <p>{sentence}</p>
+        <p>{sntn}</p>
         <p className="release-role">{role}</p>
       </div>
-      {views && views.length > 1 && <Views views={views} slug={slug} mark={mark} />}
-      {views?.length === 1 && (
-        <Single text={views[0].text}>
-          <Shot {...views[0]} />
-        </Single>
+      {view && view.length > 1 && <Vws vws={view} slug={slug} mark={mark} />}
+      {view?.length === 1 && (
+        <Sngl text={view[0].text}>
+          <Shot {...view[0]} />
+        </Sngl>
       )}
-      {video && (
-        <Single text={video.text}>
-          <Clip {...video} />
-        </Single>
+      {vd && (
+        <Sngl text={vd.text}>
+          <Clip {...vd} />
+        </Sngl>
       )}
-      {!views && !video && <Bytes {...release} />}
+      {!view && !vd && <Byts {...rel} />}
       <div className="release-foot" data-calm>
-        <p>{evidence}</p>
-        <Links {...release} />
+        <p>{evdn}</p>
+        <Lnks {...rel} />
       </div>
     </article>
   );
 }
 
-const Index = ({ items }: { items: Release[] }) => (
+const Idx = ({ list }: { list: Rel[] }) => (
   <nav className="work-index" aria-label="Projects" data-calm>
     <ul>
-      {items.map(({ slug, title, kind }) => (
+      {list.map(({ slug, ttl: titl, kind }) => (
         <li key={slug}>
           <a className="text-link" href={`#work-${slug}`}>
-            {title}
+            {titl}
           </a>
           <span>{kind}</span>
         </li>
@@ -60,16 +60,16 @@ const Index = ({ items }: { items: Release[] }) => (
   </nav>
 );
 
-export function Work({ items }: { items: Release[] }) {
+export function Work({ list }: { list: Rel[] }) {
   return (
     <section id="work" className="work shell" aria-labelledby="work-heading">
       <h2 id="work-heading" data-calm>
         Work
       </h2>
-      {items.length > 2 && <Index items={items} />}
-      {items.map((item, place) => {
-        const form = formOf(item, place);
-        return form === 'scene' ? <Scene key={item.slug} {...item} /> : <Entry key={item.slug} release={item} form={form} />;
+      {list.length > 2 && <Idx list={list} />}
+      {list.map((item, plc) => {
+        const form = frof(item, plc);
+        return form === 'scene' ? <Scn key={item.slug} {...item} /> : <Ent key={item.slug} rel={item} form={form} />;
       })}
     </section>
   );

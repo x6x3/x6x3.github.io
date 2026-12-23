@@ -1,96 +1,89 @@
 import { useEffect, type RefObject } from 'react';
-import { notePlace, returnToPlace } from './place';
+import { ntpl, back } from './place';
 
-let motion: Promise<typeof import('./motion')> | undefined;
+let move: Promise<typeof import('./motion')> | undefined;
 
-/** In em too, so that larger browser text gets the flowing form as soon as a held scene would run out of room. */
 const PIN = '(min-width: 1000px) and (min-height: 700px) and (min-width: 60em) and (min-height: 40em)';
 
-/** Changes the layout without moving what is being read. */
-function hold(root: HTMLElement, change: () => void) {
+function hold(root: HTMLElement, chg: () => void) {
   const page = document.documentElement;
-  const below = [root, ...document.querySelectorAll<HTMLElement>('main > *, footer')].filter(
+  const down = [root, ...document.querySelectorAll<HTMLElement>('main > *, footer')].filter(
     (el) => el === root || root.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
   );
-  const near = below.filter((el) => el.getBoundingClientRect().top <= innerHeight * 0.4).at(-1);
-  const before = near?.getBoundingClientRect().top ?? 0;
-  const anchored = near && location.hash === `#${near.id}` && Math.abs(before) < innerHeight * 0.4;
+  const near = down.filter((el) => el.getBoundingClientRect().top <= innerHeight * 0.4).at(-1);
+  const prev = near?.getBoundingClientRect().top ?? 0;
+  const tied = near && location.hash === `#${near.id}` && Math.abs(prev) < innerHeight * 0.4;
   page.style.overflowAnchor = 'none';
-  change();
-  if (anchored) near.scrollIntoView({ behavior: 'instant' });
-  else if (near) scrollBy({ top: near.getBoundingClientRect().top - before, behavior: 'instant' });
+  chg();
+  if (tied) near.scrollIntoView({ behavior: 'instant' });
+  else if (near) scrollBy({ top: near.getBoundingClientRect().top - prev, behavior: 'instant' });
   requestAnimationFrame(() => requestAnimationFrame(() => page.style.removeProperty('overflow-anchor')));
 }
 
-/**
- * Sets a finished section in motion once its code has arrived. Until then, when motion is reduced
- * or when nothing arrives, the section stays as it was written.
- */
-export function useLive(ref: RefObject<HTMLElement | null>, part: 'languages' | 'reading') {
+export function useL(ref: RefObject<HTMLElement | null>, part: 'lng' | 'read') {
   useEffect(() => {
     const root = ref.current!;
-    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const rest = matchMedia('(prefers-reduced-motion: reduce)');
     const pin = matchMedia(PIN);
-    const paper = matchMedia('print');
-    let printing = false;
+    const papr = matchMedia('print');
+    let prnt = false;
     let stop: (() => void) | undefined;
-    let build: ((root: HTMLElement, pinned: boolean) => () => void) | undefined;
+    let make: ((root: HTMLElement, pin: boolean) => () => void) | undefined;
     let left = false;
-    let timer = 0;
+    let tmr = 0;
     let size = '';
 
-    const measure = () => `${root.clientWidth}${pin.matches ? ` ${innerHeight}` : ''}`;
-    const start = () => set(still.matches || paper.matches || printing ? undefined : pin.matches ? 'pin' : 'flow');
+    const meas = () => `${root.clientWidth}${pin.matches ? ` ${innerHeight}` : ''}`;
+    const strt = () => set(rest.matches || papr.matches || prnt ? undefined : pin.matches ? 'pin' : 'flow');
     const set = (mode?: 'pin' | 'flow') => {
-      if (left || !build) return;
+      if (left || !make) return;
       stop?.();
       stop = undefined;
-      size = measure();
+      size = meas();
       if (root.dataset.live !== mode) {
         hold(root, () => {
           if (mode) root.dataset.live = mode;
           else delete root.dataset.live;
         });
       }
-      if (mode) stop = build(root, pin.matches);
+      if (mode) stop = make(root, pin.matches);
     };
-    const resize = () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(() => size !== measure() && start(), 120);
+    const fit = () => {
+      clearTimeout(tmr);
+      tmr = window.setTimeout(() => size !== meas() && strt(), 120);
     };
 
-    const print = (on: boolean) => () => {
-      printing = on;
-      start();
+    const prn = (on: boolean) => () => {
+      prnt = on;
+      strt();
     };
-    const [before, after] = [print(true), print(false)];
+    const [prev, next] = [prn(true), prn(false)];
 
-    // One promise, so the sections start in page order: the second takes the bytes over from the first.
-    motion ??= import('./motion');
-    motion.then((ready) => {
-      build = ready[part];
-      start();
-      if (part === 'reading') returnToPlace();
+    move ??= import('./motion');
+    move.then((rdy) => {
+      make = rdy[part];
+      strt();
+      if (part === 'read') back();
     }, () => {});
-    const forget = part === 'reading' ? notePlace() : undefined;
-    addEventListener('resize', resize);
-    addEventListener('beforeprint', before);
-    addEventListener('afterprint', after);
-    paper.addEventListener('change', start);
-    pin.addEventListener('change', start);
-    still.addEventListener('change', start);
+    const drop = part === 'read' ? ntpl() : undefined;
+    addEventListener('resize', fit);
+    addEventListener('beforeprint', prev);
+    addEventListener('afterprint', next);
+    papr.addEventListener('change', strt);
+    pin.addEventListener('change', strt);
+    rest.addEventListener('change', strt);
     return () => {
       left = true;
-      forget?.();
-      clearTimeout(timer);
+      drop?.();
+      clearTimeout(tmr);
       stop?.();
       delete root.dataset.live;
-      removeEventListener('resize', resize);
-      removeEventListener('beforeprint', before);
-      removeEventListener('afterprint', after);
-      paper.removeEventListener('change', start);
-      pin.removeEventListener('change', start);
-      still.removeEventListener('change', start);
+      removeEventListener('resize', fit);
+      removeEventListener('beforeprint', prev);
+      removeEventListener('afterprint', next);
+      papr.removeEventListener('change', strt);
+      pin.removeEventListener('change', strt);
+      rest.removeEventListener('change', strt);
     };
   }, [ref, part]);
 }

@@ -1,52 +1,51 @@
 import { useEffect } from 'react';
-import { handle, links } from '../content/public';
-import { GlassLink } from '../glass';
+import { hndl, lnks } from '../content/public';
+import { GLnk } from '../glass';
 import { SIT } from '../mark/poses';
-import { Person } from '../mark/Person';
+import { Prsn } from '../mark/Person';
 import { Icon } from './Icon';
-import { useWave } from './useWave';
+import { useW } from './useWave';
 
-export function Footer() {
-  const [figure, wave] = useWave(SIT);
+export function Foot() {
+  const [fig, wave] = useW(SIT);
 
-  // Once his moves are here he is not seated yet: he comes down when the button is in view.
   useEffect(() => {
-    const person = figure.current!;
+    const prsn = fig.current!;
     let left = false;
-    const observer = new IntersectionObserver(
-      ([{ isIntersecting }]) => {
-        if (!isIntersecting) return;
-        observer.disconnect();
-        if (person.style.visibility) person.animate({ opacity: [0, 1] }, 90);
-        person.style.visibility = '';
+    const obs = new IntersectionObserver(
+      ([{ isIntersecting: seen }]) => {
+        if (!seen) return;
+        obs.disconnect();
+        if (prsn.style.visibility) prsn.animate({ opacity: [0, 1] }, 90);
+        prsn.style.visibility = '';
         wave();
       },
       { threshold: 0.6 },
     );
     import('../mark/moves').then(() => {
       if (left || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      if (person.getBoundingClientRect().top > innerHeight) person.style.visibility = 'hidden';
-      observer.observe(person);
+      if (prsn.getBoundingClientRect().top > innerHeight) prsn.style.visibility = 'hidden';
+      obs.observe(prsn);
     }, () => {});
     return () => {
       left = true;
-      person.style.visibility = '';
-      observer.disconnect();
+      prsn.style.visibility = '';
+      obs.disconnect();
     };
-  }, [figure, wave]);
+  }, [fig, wave]);
 
   return (
     <footer className="site-footer shell">
       <div className="gather" data-gather aria-hidden="true" />
       <div className="closing" data-calm>
         <div className="seat">
-          <Person ref={figure} pose={SIT} weight={23} className="sitter" />
-          <GlassLink href={links.github}>
-            <Icon name="branch" />
+          <Prsn ref={fig} pose={SIT} wt={23} cls="sitter" />
+          <GLnk href={lnks.hub}>
+            <Icon name="brch" />
             <span>
-              Code on GitHub <span className="handle" translate="no">{handle}</span>
+              Code on GitHub <span className="handle" translate="no">{hndl}</span>
             </span>
-          </GlassLink>
+          </GLnk>
         </div>
         <a className="text-link quiet" href="#main">
           Back to top

@@ -16,24 +16,23 @@ try {
     logLevel: 'warn',
     build: { ssr: 'src/entry-server.tsx', outDir: temp, emptyOutDir: true, copyPublicDir: false },
   });
-  const server = await import(pathToFileURL(path.join(temp, 'entry-server.js')).href);
-  server.validateReleases(server.releases);
+  const srv = await import(pathToFileURL(path.join(temp, 'entry-server.js')).href);
+  srv.vali(srv.rels);
 
-  const { output } = await build({ root });
-  const figure = output.find(({ facadeModuleId }) => facadeModuleId?.endsWith('src/hero/live.ts'));
-  if (!figure) throw new Error('The figure has no file of its own in the build');
+  const { output: out } = await build({ root });
+  const fig = out.find(({ facadeModuleId: fid }) => fid?.endsWith('src/hero/live.ts'));
+  if (!fig) throw new Error('The figure has no file of its own in the build');
 
   const html = await readFile(page, 'utf8');
   if (!html.includes(slot)) throw new Error('dist/index.html has no empty #root');
-  // Safari keeps the window white until every stylesheet is in, so the only one comes with the page.
   const [link, file] = html.match(/<link rel="stylesheet"[^>]*href="\/([^"]+)"[^>]*>/) ?? [];
   if (!file) throw new Error('dist/index.html has no stylesheet');
   const css = await readFile(path.join(root, 'dist', file), 'utf8');
   await rm(path.join(root, 'dist', file));
   await writeFile(page, html
     .replace(link, () => `<style>${css.trim()}</style>`)
-    .replace(slot, () => `<div id="root">${server.render()}</div>`)
-    .replace('</head>', `  <link rel="modulepreload" crossorigin href="/${figure.fileName}">\n  </head>`));
+    .replace(slot, () => `<div id="root">${srv.rndr()}</div>`)
+    .replace('</head>', `  <link rel="modulepreload" crossorigin href="/${fig.fileName}">\n  </head>`));
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

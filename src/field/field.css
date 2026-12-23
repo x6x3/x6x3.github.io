@@ -33,5 +33,5 @@
 }
 
 .site-footer .gather {
-  margin-top: calc(32px + var(--screen) * 0.3);
+  margin-top: calc(32px + var(--scrn) * 0.3);
 }

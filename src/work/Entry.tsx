@@ -1,23 +1,23 @@
 import { useEffect, useRef } from 'react';
-import { tall, type Release } from '../content/project';
-import { Prose } from '../ui/Prose';
-import { Bytes } from './Bytes';
+import { tall, type Rel } from '../content/project';
+import { Pros } from '../ui/Prose';
+import { Byts } from './Bytes';
 import { Clip, Shot, size } from './Media';
-import { Links, Tile } from './Parts';
+import { Lnks, Tile } from './Parts';
 
-const list = (items: string[]) => (items.length < 2 ? items.join() : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+const list = (list: string[]) => (list.length < 2 ? list.join() : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 
-const facts = ({ kind, platform, made, status }: Release) =>
-  `${kind} for ${platform}, in ${list(made)}.${status === 'source' ? ' Source only, there is no download.' : ''}`;
+const fact = ({ kind, plat: pltf, made, stat: sts }: Rel) =>
+  `${kind} for ${pltf}, in ${list(made)}.${sts === 'source' ? ' Source only, there is no download.' : ''}`;
 
-function useArrival() {
+function useR() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     let stop: (() => void) | undefined;
     let left = false;
     import('./arrive').then(
-      ({ arrive }) => {
-        if (!left) stop = arrive(ref.current!);
+      ({ come: arv }) => {
+        if (!left) stop = arv(ref.current!);
       },
       () => {},
     );
@@ -29,38 +29,38 @@ function useArrival() {
   return ref;
 }
 
-export function Entry({ release, form }: { release: Release; form: 'entry' | 'line' }) {
-  const ref = useArrival();
-  const { slug, title, sentence, role, evidence, mark, views, video } = release;
-  const text = video?.text ?? (views?.length === 1 ? views[0].text : undefined);
+export function Ent({ rel, form }: { rel: Rel; form: 'entry' | 'line' }) {
+  const ref = useR();
+  const { slug, ttl: titl, sent: sntn, role, evid: evdn, mark, vws: vie, vid: vd } = rel;
+  const text = vd?.text ?? (vie?.length === 1 ? vie[0].text : undefined);
   return (
     <article ref={ref} id={`work-${slug}`} className={form === 'line' ? 'brief' : 'entry'} aria-labelledby={`work-${slug}-title`}>
       <div className="named" data-calm>
         {mark && <Tile mark={mark} />}
         <div className="name">
-          <h3 translate="no" id={`work-${slug}-title`}>{title}</h3>
+          <h3 translate="no" id={`work-${slug}-title`}>{titl}</h3>
         </div>
       </div>
       <div className="entry-copy" data-calm>
-        <p className="entry-sentence">{sentence}</p>
+        <p className="entry-sentence">{sntn}</p>
         <p>
-          <Prose>{facts(release)}</Prose>
+          <Pros>{fact(rel)}</Pros>
         </p>
         {form === 'entry' && <p>{role}</p>}
-        <p>{evidence}</p>
-        <Links {...release} />
+        <p>{evdn}</p>
+        <Lnks {...rel} />
       </div>
       {form === 'entry' && (
-        <div className="entry-show" data-pair={views?.length === 2 ? '' : undefined}>
-          {!views && !video && <Bytes {...release} />}
-          {views?.map((view) => (
+        <div className="entry-show" data-pair={vie?.length === 2 ? '' : undefined}>
+          {!vie && !vd && <Byts {...rel} />}
+          {vie?.map((view) => (
             <div key={view.src} className="uncover" data-tall={tall(view) || undefined} style={size(view)}>
               <div>
                 <Shot {...view} />
               </div>
             </div>
           ))}
-          {video && <Clip {...video} />}
+          {vd && <Clip {...vd} />}
           {text && <p data-calm>{text}</p>}
         </div>
       )}

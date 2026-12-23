@@ -1,4 +1,4 @@
-import type { Point } from '../mark/geometry';
+import type { Pnt } from '../mark/geometry';
 
 export type Spot = { x: number; y: number; yaw: number; tilt: number; roll: number; lid: number };
 type Spat = readonly [number, number, number];
@@ -19,7 +19,7 @@ const turn = ({ yaw, tilt, roll }: Spot, [x, y, z]: Spat): Spat => {
   return [x * Math.cos(a) + z * Math.sin(a), y, z * Math.cos(a) - x * Math.sin(a)];
 };
 
-export const spot = (at: Spot, p: Spat): Point => {
+export const spot = (at: Spot, p: Spat): Pnt => {
   const [x, y, z] = turn(at, p);
   const s = FAR / (FAR - z);
   return [at.x + x * s, at.y - y * s];
@@ -30,9 +30,9 @@ export const leaf = ({ lid }: Spot, x: number, up: number, out = 0): Spat => {
   return [x, BASE + up * s + out * c, up * c - out * s - DEEP / 2];
 };
 
-const slab = (wide: number, from: number, to: number, near: number, far: number): Point[] =>
+const slab = (wide: number, from: number, to: number, near: number, far: number): Pnt[] =>
   ([[1, to, far, 0], [1, from, near, 1], [-1, from, near, 2], [-1, to, far, 3]] as const).flatMap(([side, end, r, k]) =>
-    Array.from({ length: 6 }, (_, i): Point => {
+    Array.from({ length: 6 }, (_, i): Pnt => {
       const a = ((k + i / 5) * Math.PI) / 2;
       return [side * (wide - r) + r * Math.sin(a), end + (end === to ? -r : r) + r * Math.cos(a)];
     }));
@@ -41,17 +41,17 @@ const FOOT = slab(WIDE / 2, -DEEP / 2, DEEP / 2, 4, 13);
 const COVE = slab(WIDE / 2, 0, DEEP, 4, 13);
 const PANE = slab(WIDE / 2 - 5, 6, DEEP - 5, 5, 8.5);
 
-const text = (list: Point[]) => list.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-const ring = (list: Point[]) => `${text(list)}Z`;
-const area = (list: Point[]) => list.reduce((sum, [x, y], i) => {
+const text = (list: Pnt[]) => list.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+const ring = (list: Pnt[]) => `${text(list)}Z`;
+const area = (list: Pnt[]) => list.reduce((sum, [x, y], i) => {
   const [u, v] = list[(i + 1) % list.length];
   return sum + x * v - u * y;
 }, 0);
 
-function hull(list: Point[]) {
+function hull(list: Pnt[]) {
   const all = [...list].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const half = (from: Point[]) => {
-    const out: Point[] = [];
+  const half = (from: Pnt[]) => {
+    const out: Pnt[] = [];
     for (const p of from) {
       while (out.length > 1) {
         const [a, b] = [out[out.length - 2], out[out.length - 1]];
@@ -72,15 +72,15 @@ const gray = (at: Spot, face: Spat, tone: number) => {
   return `rgb(${v} ${v + 1} ${v + 3})`;
 };
 
-const quad = (x: number, y: number, w: number, h: number): Point[] => [[x - w, y - h], [x + w, y - h], [x + w, y + h], [x - w, y + h]];
-const NULL = Array.from({ length: 14 }, (_, i): Point => [3.1 * Math.cos((i * Math.PI) / 7), 5.4 * Math.sin((i * Math.PI) / 7)]);
-const ONE: Point[] = [[-2.8, 3.1], [0.4, 5.4], [0.4, -5.4]];
+const quad = (x: number, y: number, w: number, h: number): Pnt[] => [[x - w, y - h], [x + w, y - h], [x + w, y + h], [x - w, y + h]];
+const NULL = Array.from({ length: 14 }, (_, i): Pnt => [3.1 * Math.cos((i * Math.PI) / 7), 5.4 * Math.sin((i * Math.PI) / 7)]);
+const ONE: Pnt[] = [[-2.8, 3.1], [0.4, 5.4], [0.4, -5.4]];
 
 export type Read = { bits: string; seen: number };
 
 export function tool(at: Spot, { bits, seen }: Read) {
-  const deck = (list: readonly Point[], y = BASE) => list.map(([x, z]) => spot(at, [x, y, z]));
-  const flap = (list: readonly Point[], out = 0) => list.map(([x, up]) => spot(at, leaf(at, x, up, out)));
+  const deck = (list: readonly Pnt[], y = BASE) => list.map(([x, z]) => spot(at, [x, y, z]));
+  const flap = (list: readonly Pnt[], out = 0) => list.map(([x, up]) => spot(at, leaf(at, x, up, out)));
   const [top, low] = [deck(FOOT), deck(FOOT, 0)];
   const [face, back] = [flap(COVE), flap(COVE, LID)];
   const open = area(face) > 0;
@@ -92,7 +92,7 @@ export function tool(at: Spot, { bits, seen }: Read) {
     const x = (i - 3.5) * CELL;
     keys[+(bit === '1' && i < seen)] += ring(deck(quad(x, -14, 4.2, 6)));
     if (!open) return;
-    const sign = flap((bit === '1' ? ONE : NULL).map(([u, v]): Point => [x + u, 15 + v]));
+    const sign = flap((bit === '1' ? ONE : NULL).map(([u, v]): Pnt => [x + u, 15 + v]));
     lit[+(i < seen)] += bit === '1' ? text(sign) : ring(sign);
   });
   const o = spot(at, leaf(at, 0, 32));

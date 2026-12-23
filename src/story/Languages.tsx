@@ -1,38 +1,38 @@
 import { Fragment, useRef, type CSSProperties } from 'react';
-import { BYTES, languages } from '../content/machine';
-import { machine } from '../content/public';
-import { Prose } from '../ui/Prose';
+import { BYTS, lngs } from '../content/machine';
+import { mach } from '../content/public';
+import { Pros } from '../ui/Prose';
 import { Icon } from './Icons';
-import { beats, hex, layout, phrases } from './model';
-import { useLive } from './useLive';
+import { bts, hex, lay, phrs } from './model';
+import { useL } from './useLive';
 import './story.css';
 
-const pace = { '--length': beats.languages.length, '--tail': beats.languages.tail } as CSSProperties;
+const pace = { '--len': bts.lngs.len, '--tail': bts.lngs.tail } as CSSProperties;
 
-const Pieces = ({ of }: { of: ReturnType<typeof layout>[number] }) =>
-  of.map((piece, i) =>
-    typeof piece === 'string' ? piece : (
+const Pcs = ({ of }: { of: ReturnType<typeof lay>[number] }) =>
+  of.map((pc, i) =>
+    typeof pc === 'string' ? pc : (
       <span key={i} className="run">
-        {piece.map((token, k) => (
-          <span key={k} className={token.core ? 't core' : 't'} data-number={/^\d/.test(token.text) || undefined}>
-            {token.text}
+        {pc.map((tok, k) => (
+          <span key={k} className={tok.core ? 't core' : 't'} data-number={/^\d/.test(tok.text) || undefined}>
+            {tok.text}
           </span>
         ))}
       </span>
     ),
   );
 
-function Source({ text }: { text: string }) {
+function Src({ text }: { text: string }) {
   return (
     <pre translate="no" role="img" aria-label={text}>
       <code>
-        {layout(text).map((line, i, all) => (
+        {lay(text).map((line, i, all) => (
           <span key={i} className="line">
-            {phrases(line).map((phrase, n) => (
+            {phrs(line).map((phrs, n) => (
               <Fragment key={n}>
                 {n === 1 && <wbr />}
                 <span className={n % 2 ? 'sum' : undefined}>
-                  <Pieces of={phrase} />
+                  <Pcs of={phrs} />
                 </span>
               </Fragment>
             ))}
@@ -44,33 +44,33 @@ function Source({ text }: { text: string }) {
   );
 }
 
-export function Languages() {
+export function Lngs() {
   const root = useRef<HTMLElement>(null);
-  useLive(root, 'languages');
+  useL(root, 'lng');
 
   return (
     <section ref={root} id="languages" className="tongues shell" style={pace} aria-labelledby="languages-heading">
       <div className="tongues-head" data-calm>
-        <h2 id="languages-heading">{machine.title}</h2>
+        <h2 id="languages-heading">{mach.ttl}</h2>
         <p>
-          <Prose>{machine.text}</Prose>
+          <Pros>{mach.text}</Pros>
         </p>
       </div>
       <div className="tongues-body">
         <div className="sources" data-calm>
-          {languages.map(({ name, source }) => (
+          {lngs.map(({ name, src: sour }) => (
             <figure key={name} className="source">
               <figcaption>
                 <Icon of={name} />
                 {name}
               </figcaption>
-              <Source text={source} />
+              <Src text={sour} />
             </figure>
           ))}
         </div>
         <div className="tongues-bytes" data-calm>
           <p className="bytes" translate="no">
-            {BYTES.map((b, i) => (
+            {BYTS.map((b, i) => (
               <span key={i}>
                 <span className="b">{hex(b)}</span>{' '}
               </span>

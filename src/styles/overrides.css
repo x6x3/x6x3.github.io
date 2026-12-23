@@ -22,8 +22,8 @@
   :root {
     color-scheme: light dark;
     --page: Canvas;
-    --graphite: Canvas;
-    --heading: CanvasText;
+    --grph: Canvas;
+    --head: CanvasText;
     --body: CanvasText;
     --dim: CanvasText;
   }
@@ -66,10 +66,10 @@
 @media print {
   :root {
     --page: #fff;
-    --heading: #000;
+    --head: #000;
     --body: #1c1d1f;
     --dim: #4a4d52;
-    --section: 32px;
+    --sect: 32px;
   }
 
   *,

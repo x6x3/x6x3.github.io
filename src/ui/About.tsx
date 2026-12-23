@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { biography, languages, lead } from '../content/public';
+import { bio, lngs, lead } from '../content/public';
 import { Icon } from './Icon';
-import { Prose } from './Prose';
-import { useReading } from './useReading';
-import { Watch } from './Watch';
+import { Pros } from './Prose';
+import { useD } from './useReading';
+import { Wtch } from './Watch';
 
-export function About() {
+export function Bio() {
   const head = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const at = useReading(
+  const at = useD(
     () => body.current?.querySelectorAll('p'),
     () => innerHeight * 0.72,
   );
@@ -18,8 +18,8 @@ export function About() {
     let stop: (() => void) | undefined;
     let left = false;
     import('../motion/decode').then(
-      ({ decode }) => {
-        if (!left) stop = decode(head.current!);
+      ({ dec: dcd }) => {
+        if (!left) stop = dcd(head.current!);
       },
       () => {},
     );
@@ -38,23 +38,23 @@ export function About() {
       </div>
       <div ref={root} className="prose">
         <div ref={body} className="words" data-calm>
-          {biography.map((text, i) => (
+          {bio.map((text, i) => (
             <p key={text} data-ahead={at !== null && i > at ? '' : undefined}>
               {text}
             </p>
           ))}
         </div>
-        <Watch root={root} body={body} />
+        <Wtch root={root} body={body} />
       </div>
       <p className="platforms" data-calm>
         <span className="icons">
-          <Icon name="phone" />
-          <Icon name="tablet" />
-          <Icon name="laptop" />
-          <Icon name="terminal" />
+          <Icon name="phon" />
+          <Icon name="tabl" />
+          <Icon name="lap" />
+          <Icon name="term" />
         </span>
         <span>
-          <Prose>{languages}</Prose>
+          <Pros>{lngs}</Pros>
         </span>
       </p>
     </section>

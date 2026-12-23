@@ -168,7 +168,7 @@ export function tile(root: HTMLElement) {
       list.forEach((one, i) => (one.t = +(i < at)));
       rows.forEach((row) => (row.sign = ''));
     },
-    reach(y: number) {
+    rch(y: number) {
       if (y <= 0) return 0;
       const row = rows.find(({ low }) => y < low);
       if (!row) return list.length;
@@ -180,7 +180,7 @@ export function tile(root: HTMLElement) {
       const row = rows[one.row];
       return { x: clip((one.x + one.wide) / wide), y: (row.top + row.low) / 2, row: one.row };
     },
-    words: (at: number) => ends.filter((n) => n <= at).length,
+    wrds: (at: number) => ends.filter((n) => n <= at).length,
     sign(at: number): Read & { char: string } {
       const head = Math.min(list.length, Math.ceil(at)) - 1;
       let i = head;

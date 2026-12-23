@@ -1,6 +1,6 @@
-import { draw, outline, place, type Rig } from '../mark/rig';
-import { runner } from '../mark/runner';
-import { follow } from '../motion/scroll';
+import { draw, otln, plc, type Rig } from '../mark/rig';
+import { run } from '../mark/runner';
+import { foll } from '../motion/scroll';
 import { OPEN, SHUT } from './acts';
 import { HOME, pack, pose, REST, WORK, type Act } from './pose';
 import { tile } from './tile';
@@ -14,7 +14,7 @@ const LINK = 'http://www.w3.org/2000/svg';
 const KEYS = Object.keys(WORK) as (keyof Act)[];
 
 const clip = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
-const move = (act: Act, by: number) => place(act, by) as Act;
+const move = (act: Act, by: number) => plc(act, by) as Act;
 
 export function desk(root: HTMLElement, body: HTMLElement, svg: SVGSVGElement, seen: readonly number[]) {
   const side = matchMedia(SIDE);
@@ -62,7 +62,7 @@ export function desk(root: HTMLElement, body: HTMLElement, svg: SVGSVGElement, s
   const show = (dt: number) => {
     const { rig, at } = pose(now);
     draw(man, rig);
-    const arms = outline(rig).split('M');
+    const arms = otln(rig).split('M');
     const [fore, back] = [`M${arms[1]}`, `M${arms[2]}`];
     near.setAttribute('d', now.held < 0.3 ? fore + back : fore);
     hold += dt;
@@ -85,7 +85,7 @@ export function desk(root: HTMLElement, body: HTMLElement, svg: SVGSVGElement, s
     });
   };
 
-  const { to: walk, stop: halt } = runner((rig: Rig) => {
+  const { to: walk, stop: halt } = run((rig: Rig) => {
     base = pack(rig);
     if (mode === 'away') wake();
   });
@@ -154,7 +154,7 @@ export function desk(root: HTMLElement, body: HTMLElement, svg: SVGSVGElement, s
     live = text.step(edge, Math.min(from, edge), sure, dt);
 
     const at = text.spot(edge);
-    const told = text.words(edge);
+    const told = text.wrds(edge);
     if (busy && told !== word && hit > 0.13) {
       hit = 0;
       spin.tap[1] += 15;
@@ -198,11 +198,11 @@ export function desk(root: HTMLElement, body: HTMLElement, svg: SVGSVGElement, s
     free?.();
     foot = rule()[1];
     const { high } = text.size();
-    free = follow(body, (p) => {
+    free = foll(body, (p) => {
       const h = innerHeight;
       top = FROM * h - p * (high + (FROM - foot) * h);
-      goal = text.reach(rule()[0] * h - top);
-      sure = p === 1 ? text.size().all : text.reach((foot + 0.02) * h - top);
+      goal = text.rch(rule()[0] * h - top);
+      sure = p === 1 ? text.size().all : text.rch((foot + 0.02) * h - top);
       if (!side.matches) {
         const [box, home] = [svg.getBoundingClientRect(), body.getBoundingClientRect()];
         const k = box.height / 256;

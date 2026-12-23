@@ -5,10 +5,10 @@
 
 .shell {
   width: 100%;
-  max-width: calc(1320px + 2 * var(--margin));
+  max-width: calc(1320px + 2 * var(--mrgn));
   margin-inline: auto;
-  padding-left: max(var(--margin), env(safe-area-inset-left));
-  padding-right: max(var(--margin), env(safe-area-inset-right));
+  padding-left: max(var(--mrgn), env(safe-area-inset-left));
+  padding-right: max(var(--mrgn), env(safe-area-inset-right));
 }
 
 .site-header {
@@ -23,7 +23,7 @@
 .site-header[data-away] .site-bar:not([data-glass]) {
   opacity: 0;
   transform: translateY(calc(-1 * var(--bar) - 8px));
-  transition: transform 260ms var(--arrive), opacity 160ms;
+  transition: transform 260ms var(--come), opacity 160ms;
 }
 
 .site-bar {
@@ -35,14 +35,12 @@
 }
 
 .site-bar:not([data-glass]) {
-  transition: transform 480ms var(--arrive);
+  transition: transform 480ms var(--come);
 }
 
 .site-bar > :not(.glass-body) {
   pointer-events: auto;
 }
-
-/* The figure is the 0x: as tall as two digits, standing on their line. */
 .site-bar .glass-label {
   flex-wrap: nowrap;
   align-items: center;
@@ -63,8 +61,6 @@
 .site-bar .glass-label span {
   margin-top: 7px;
 }
-
-/* On a phone the two are close enough to run together. */
 @media (max-width: 599.98px) {
   .site-bar {
     gap: 8px;
@@ -105,16 +101,14 @@
     padding-inline: min(12px, 3vw);
   }
 }
-
-/* The next heading starts below the first screen, where its bytes can be seen arriving. */
 .hero {
-  --lines: 0;
+  --rows: 0;
   --lead: 0px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: space-between;
   gap: 24px;
-  min-height: calc(var(--screen) - var(--lead) - var(--lines) * 1.08 * var(--h2));
+  min-height: calc(var(--scrn) - var(--lead) - var(--rows) * 1.08 * var(--h2));
   padding-top: calc(var(--bar) + 32px);
 }
 
@@ -125,7 +119,7 @@
 
 .rise {
   display: inline-block;
-  animation: rise 760ms var(--arrive) both;
+  animation: rise 760ms var(--come) both;
 }
 
 .mask + .mask .rise {
@@ -133,7 +127,7 @@
 }
 
 .profession {
-  animation: settle 600ms 140ms var(--arrive) both;
+  animation: settle 600ms 140ms var(--come) both;
 }
 
 .hero-links {
@@ -175,9 +169,8 @@
   margin-top: 16px;
 }
 
-
 .about {
-  padding-block: 40px var(--section);
+  padding-block: 40px var(--sect);
   scroll-margin-top: -40px;
 }
 
@@ -187,7 +180,7 @@
 
 .about h2,
 .lead-bytes {
-  font-size: var(--statement);
+  font-size: var(--stmn);
   line-height: 1.04;
   letter-spacing: -0.04em;
 }
@@ -199,7 +192,7 @@
 .lead-bytes {
   position: absolute;
   inset: 0;
-  color: var(--heading);
+  color: var(--head);
   font-weight: 540;
   pointer-events: none;
 }
@@ -239,7 +232,7 @@
 
 .prose p {
   max-width: 34em;
-  transition: opacity 480ms var(--arrive);
+  transition: opacity 480ms var(--come);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -304,7 +297,7 @@
 }
 
 .runner {
-  stroke: var(--heading);
+  stroke: var(--head);
   stroke-width: 24;
 }
 
@@ -313,7 +306,7 @@
 }
 
 .gear text {
-  fill: var(--heading);
+  fill: var(--head);
   stroke: none;
   font: 500 34px var(--sans);
   text-anchor: middle;
@@ -355,7 +348,7 @@
 
 .site-footer {
   overflow-x: clip;
-  padding-bottom: calc(var(--section) * 0.75 + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--sect) * 0.75 + env(safe-area-inset-bottom));
 }
 
 .gather {
@@ -363,8 +356,6 @@
   margin-top: 32px;
   height: min(74vh, 108vw, 640px);
 }
-
-/* The link lies over the figure's feet, so its glass has lines to bend. */
 .closing {
   position: relative;
   display: flex;
@@ -403,8 +394,6 @@
   position: relative;
   padding-top: var(--size);
 }
-
-/* Seated at 189 of 256, with the hub over the last straight stretch of the pill and the legs past its end. */
 .sitter {
   position: absolute;
   z-index: 1;
@@ -412,7 +401,7 @@
   right: calc(var(--size) * -0.594 + 32px);
   width: var(--size);
   height: var(--size);
-  color: var(--heading);
+  color: var(--head);
   overflow: visible;
   pointer-events: none;
 }
@@ -424,7 +413,6 @@
     align-items: center;
     padding-top: calc(var(--bar) + 8px);
   }
-
 
   .prose {
     --size: clamp(150px, 42vh, 256px);

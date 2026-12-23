@@ -1,10 +1,10 @@
 .hero.shell {
-  --figure: calc(var(--screen) * 0.42);
+  --fig: calc(var(--scrn) * 0.42);
   isolation: isolate;
   position: relative;
   max-width: none;
   padding-bottom: 20px;
-  padding-inline: max(var(--margin), calc((100% - 1320px) / 2), env(safe-area-inset-left), env(safe-area-inset-right));
+  padding-inline: max(var(--mrgn), calc((100% - 1320px) / 2), env(safe-area-inset-left), env(safe-area-inset-right));
   overflow: hidden;
   overflow: clip;
 }
@@ -20,7 +20,7 @@
 .hero .hero-art {
   align-self: center;
   justify-self: center;
-  width: min(100%, var(--figure));
+  width: min(100%, var(--fig));
   max-width: none;
   margin: 0;
 }
@@ -54,8 +54,6 @@
 .hero[data-live='form'] .hero-still {
   visibility: hidden;
 }
-
-/* The live picture is laid over the still one, which leaves once it is covered. */
 .hero[data-live='land'] .hero-still {
   visibility: hidden;
   transition: visibility 0s 250ms;
@@ -80,18 +78,18 @@
 @media (min-width: 600px) and (max-height: 540px), (min-width: 900px) {
   .hero.shell {
     --wait: 900ms;
-    --figure: calc(var(--screen) - var(--bar) - 1.08 * var(--h2) - 60px);
+    --fig: calc(var(--scrn) - var(--bar) - 1.08 * var(--h2) - 60px);
     padding-bottom: 12px;
   }
 }
 
 @media (min-width: 900px) and (min-height: 760px) {
   .hero.shell {
-    --figure: min(780px, var(--screen) - var(--bar) - 3.24 * var(--h2) - 76px);
+    --fig: min(780px, var(--scrn) - var(--bar) - 3.24 * var(--h2) - 76px);
   }
 
   .hero .hero-art {
-    width: min(114%, var(--figure));
+    width: min(114%, var(--fig));
   }
 }
 

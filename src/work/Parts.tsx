@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import type { Release } from '../content/project';
+import type { Rel } from '../content/project';
 import { Icon } from '../ui/Icon';
 
 export const Tile = ({ mark }: { mark: string }) => (
@@ -9,14 +9,14 @@ export const Tile = ({ mark }: { mark: string }) => (
   </svg>
 );
 
-const short = (address: string) => address.replace(/^https:\/\/|\/$/g, '');
+const brf = (addr: string) => addr.replace(/^https:\/\/|\/$/g, '');
 
-export const Links = ({ title, site, store, url }: Release) => (
+export const Lnks = ({ ttl, site, app, url }: Rel) => (
   <p className="release-links">
     {site && (
-      <a className="text-link" href={site} aria-label={short(site)}>
+      <a className="text-link" href={site} aria-label={brf(site)}>
         <span>
-          {short(site).split('/').map((part, i) => (
+          {brf(site).split('/').map((part, i) => (
             <Fragment key={i}>
               {i > 0 && <>/<wbr /></>}
               {part}
@@ -26,14 +26,14 @@ export const Links = ({ title, site, store, url }: Release) => (
         <Icon name="page" />
       </a>
     )}
-    {store && (
-      <a className="text-link" href={store} aria-label={`${title} on the App Store`}>
+    {app && (
+      <a className="text-link" href={app} aria-label={`${ttl} on the App Store`}>
         App Store
         <Icon name="page" />
       </a>
     )}
     {url && (
-      <a className="text-link" href={url} aria-label={`Source for ${title}`}>
+      <a className="text-link" href={url} aria-label={`Source for ${ttl}`}>
         Source
         <Icon name="code" />
       </a>

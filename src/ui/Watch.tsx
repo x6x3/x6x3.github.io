@@ -2,21 +2,21 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { HOME, pack, pose } from '../about/pose';
 import { tool } from '../about/tool';
 import { ENDS, LOOK, PACE, pace } from '../mark/poses';
-import { outline, place, type Rig } from '../mark/rig';
+import { otln, plc, type Rig } from '../mark/rig';
 
 const HUSH = '(prefers-reduced-motion: reduce), (forced-colors: active), (prefers-contrast: more)';
 const past = Array.from({ length: 7 }, (_, i) => ENDS[0] + 46 + (i * PACE) / 3);
-const { rig: REST, at } = pose(pack(place(LOOK, HOME - LOOK.x)));
-const ARMS = outline(REST).split('M');
+const { rig: REST, at } = pose(pack(plc(LOOK, HOME - LOOK.x)));
+const ARMS = otln(REST).split('M');
 
 const Body = ({ of }: { of: Rig }) => (
   <>
     <ellipse cx={of.hx.toFixed(2)} cy={of.hy.toFixed(2)} rx={of.rx.toFixed(2)} ry={of.ry.toFixed(2)} />
-    <path d={outline(of)} />
+    <path d={otln(of)} />
   </>
 );
 
-export function Watch({ root, body }: { root: RefObject<HTMLDivElement | null>; body: RefObject<HTMLDivElement | null> }) {
+export function Wtch({ root, body }: { root: RefObject<HTMLDivElement | null>; body: RefObject<HTMLDivElement | null> }) {
   const self = useRef<SVGSVGElement>(null);
 
   useEffect(() => {

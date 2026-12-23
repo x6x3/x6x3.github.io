@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export function useReading(list: () => Iterable<Element> | undefined, line: () => number) {
+export function useD(list: () => Iterable<Element> | undefined, line: () => number) {
   const [at, set] = useState<number | null>(null);
   const last = useRef({ list, line });
 

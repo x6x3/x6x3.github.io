@@ -1,57 +1,55 @@
 import { useEffect, type RefObject } from 'react';
-import type { Mounted } from './stage';
+import type { Mnt } from './stage';
 
-const OPAQUE = '(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)';
+const FULL = '(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)';
 
-/** Gives a surface its lens and its response to a press. Until the lens is ready it stays a plain tinted pill. */
-export function useGlass(ref: RefObject<HTMLElement | null>) {
+export function useG(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const root = ref.current!;
-    // Glass inside a bar belongs to the bar's one body.
     if (root.parentElement!.closest('.glass-bar')) return;
     const el = root.matches('.glass, .glass-bar') ? root : root.querySelector<HTMLElement>('.glass')!;
-    const opaque = matchMedia(OPAQUE);
+    const opq = matchMedia(FULL);
     let run = 0;
-    let glass: Mounted | null = null;
+    let glas: Mnt | null = null;
 
-    const start = async () => {
+    const strt = async () => {
       const turn = ++run;
-      glass?.stop();
-      glass = null;
-      if (opaque.matches) return;
-      const { mount } = await import('./stage');
-      if (turn === run) glass = mount(el);
+      glas?.stop();
+      glas = null;
+      if (opq.matches) return;
+      const { mnt: moun } = await import('./stage');
+      if (turn === run) glas = moun(el);
     };
-    const begin = () => void start().catch(() => {});
-    begin();
-    opaque.addEventListener('change', begin);
+    const init = () => void strt().catch(() => {});
+    init();
+    opq.addEventListener('change', init);
 
-    let pressed: Element | null = null;
-    const release = () => {
-      if (!pressed) return;
-      pressed.removeAttribute('data-pressed');
-      pressed = null;
-      glass?.release();
+    let prsd: Element | null = null;
+    const rel = () => {
+      if (!prsd) return;
+      prsd.removeAttribute('data-pressed');
+      prsd = null;
+      glas?.rel();
     };
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return;
-      release();
-      pressed = (e.target as Element).closest('a, button');
-      if (!pressed) return;
-      pressed.setAttribute('data-pressed', '');
-      glass?.press(e, pressed);
+      rel();
+      prsd = (e.target as Element).closest('a, button');
+      if (!prsd) return;
+      prsd.setAttribute('data-pressed', '');
+      glas?.prss(e, prsd);
     };
-    const own = { pointerdown: down, pointerup: release, pointerleave: release, pointercancel: release, focusout: release };
+    const own = { pointerdown: down, pointerup: rel, pointerleave: rel, pointercancel: rel, focusout: rel };
     for (const [type, fn] of Object.entries(own)) root.addEventListener(type, fn as EventListener);
-    addEventListener('blur', release);
+    addEventListener('blur', rel);
 
     return () => {
       run++;
-      release();
-      glass?.stop();
-      opaque.removeEventListener('change', begin);
+      rel();
+      glas?.stop();
+      opq.removeEventListener('change', init);
       for (const [type, fn] of Object.entries(own)) root.removeEventListener(type, fn as EventListener);
-      removeEventListener('blur', release);
+      removeEventListener('blur', rel);
     };
   }, [ref]);
 }

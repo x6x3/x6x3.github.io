@@ -8,7 +8,7 @@ html {
   background: var(--page);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: var(--clear);
+  scroll-padding-top: var(--clr);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -36,7 +36,7 @@ figure {
 h1,
 h2,
 h3 {
-  color: var(--heading);
+  color: var(--head);
   font-weight: 540;
   text-wrap: balance;
 }
@@ -63,19 +63,17 @@ h3 {
 p {
   text-wrap: pretty;
 }
-
-/* Names that must not break. */
 .whole {
   white-space: nowrap;
 }
 
 ::selection {
   color: var(--page);
-  background: var(--heading);
+  background: var(--head);
 }
 
 a {
-  color: var(--heading);
+  color: var(--head);
 }
 
 main:focus {
@@ -83,7 +81,7 @@ main:focus {
 }
 
 :focus-visible {
-  outline: 2px solid var(--heading);
+  outline: 2px solid var(--head);
   outline-offset: 4px;
 }
 
@@ -96,7 +94,7 @@ main:focus {
   text-decoration-color: rgb(243 244 245 / 0.45);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
-  transition: text-decoration-color var(--settle), color var(--settle);
+  transition: text-decoration-color var(--setl), color var(--setl);
 }
 
 .text-link.quiet {
@@ -106,7 +104,7 @@ main:focus {
 
 @media (hover: hover) {
   .text-link:hover {
-    color: var(--heading);
+    color: var(--head);
     text-decoration-color: currentcolor;
   }
 }
@@ -119,7 +117,7 @@ main:focus {
   padding: 10px 18px;
   border-radius: 999px;
   color: var(--page);
-  background: var(--heading);
+  background: var(--head);
   text-decoration: none;
 }
 

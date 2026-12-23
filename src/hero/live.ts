@@ -1,263 +1,257 @@
-import type { Point } from '../mark/geometry';
-import { follow } from '../motion/scroll';
-import { settled } from './first';
-import { Drop, Ripples, Spring } from './drop';
-import { GREET, greet, shapeOf, smooth, STAND } from './figure';
-import { createGlass, type Glass } from './glass';
-import { NARROW, WIDE, type Layout } from './wall';
+import type { Pnt } from '../mark/geometry';
+import { foll } from '../motion/scroll';
+import { setd } from './first';
+import { Drop, Rips, Sprg } from './drop';
+import { HAIL, hail, shpe, smth, STND } from './figure';
+import { glas, type Glas } from './glass';
+import { THIN, WIDE, type Lay } from './wall';
 
-type Parts = { hero: HTMLElement; copy: HTMLElement; box: HTMLElement; still: HTMLElement; host: HTMLElement };
+type Prts = { hero: HTMLElement; copy: HTMLElement; box: HTMLElement; rest: HTMLElement; host: HTMLElement };
 
-const HELLO = STAND + 0.1;
-const DONE = HELLO + GREET + 0.3;
+const HEY = STND + 0.1;
+const DONE = HEY + HAIL + 0.3;
 const HOLD = 1300;
-const QUALITY = [1, 0.8, 0.62];
-/** Radians the figure turns towards the pointer, sideways and up or down. */
+const QUAL = [1, 0.8, 0.62];
 const YAW = 0.2;
-const PITCH = 0.13;
-/** Pixels the glass may use beyond a ratio of 2. */
+const PTCH = 0.13;
 const FINE = 7e6;
 
-const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+const clmp = (v: number) => Math.max(-1, Math.min(1, v));
 
-export function mountLive({ hero, copy, box, still, host }: Parts) {
+export function mnlv({ hero, copy, box, rest: stl, host }: Prts) {
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const wide = matchMedia('(min-width: 900px) and (min-height: 541px)');
-  const links = copy.querySelector('.hero-links');
-  let glass: Glass | null = null;
-  let canvas: HTMLCanvasElement | undefined;
-  let layout: Layout;
-  let stale = true;
+  const lnks = copy.querySelector('.hero-links');
+  let gls: Glas | null = null;
+  let cnv: HTMLCanvasElement | undefined;
+  let lay: Lay;
+  let stal = true;
   let near = true;
-  let frameId = 0;
-  let retry = 0;
+  let raf = 0;
+  let rtry = 0;
   let nap = 0;
-  let recovered = false;
-  let closed = false;
-  /** The figure gathers itself unless its picture is already showing, or the page opened further down. */
-  let arrivesNew = getComputedStyle(still).opacity === '0' && scrollY < 40;
+  let recv = false;
+  let clsd = false;
+  let anew = getComputedStyle(stl).opacity === '0' && scrollY < 40;
 
   let last = 0;
-  let quality = 0;
+  let qual = 0;
   let slow = 0;
-  let sized = '';
-  let age = arrivesNew ? 0 : HELLO - 0.35;
+  let szd = '';
+  let age = anew ? 0 : HEY - 0.35;
   let gone = 0;
-  let pointer: { x: number; y: number; at: number; touch: boolean } | null = null;
-  let ripples = new Ripples();
-  let drop = new Drop(ripples);
-  let splashed = !arrivesNew;
-  /** Body, then its far ends, which come after. */
-  const arm = new Spring();
-  const hand = new Spring(0, 0.002, 0.7);
-  const nod = new Spring(0, 0.002, 0.85);
-  const yaw = new Spring(0, 0.001);
-  const pitch = new Spring(0, 0.001);
-  const tipYaw = new Spring(0, 0.001, 0.62);
-  const tipPitch = new Spring(0, 0.001, 0.62);
+  let ptr: { x: number; y: number; at: number; tch: boolean } | null = null;
+  let rips = new Rips();
+  let drop = new Drop(rips);
+  let spls = !anew;
+  const arm = new Sprg();
+  const hand = new Sprg(0, 0.002, 0.7);
+  const nod = new Sprg(0, 0.002, 0.85);
+  const yaw = new Sprg(0, 0.001);
+  const ptch = new Sprg(0, 0.001);
+  const tipy = new Sprg(0, 0.001, 0.62);
+  const tipp = new Sprg(0, 0.001, 0.62);
 
-  function measure() {
-    const outer = hero.getBoundingClientRect();
+  function meas() {
+    const out = hero.getBoundingClientRect();
     const at = box.getBoundingClientRect();
-    const words = copy.getBoundingClientRect();
-    const cap = Math.max(2, Math.min(3, Math.sqrt(FINE / (outer.width * outer.height))));
-    layout = {
-      width: outer.width,
-      height: outer.height,
-      ratio: Math.min(devicePixelRatio || 1, cap),
-      x: at.left - outer.left,
-      y: at.top - outer.top,
+    const wrds = copy.getBoundingClientRect();
+    const cap = Math.max(2, Math.min(3, Math.sqrt(FINE / (out.width * out.height))));
+    lay = {
+      w: out.width,
+      h: out.height,
+      rat: Math.min(devicePixelRatio || 1, cap),
+      x: at.left - out.left,
+      y: at.top - out.top,
       unit: at.width / 256,
-      grid: wide.matches ? WIDE : NARROW,
+      grid: wide.matches ? WIDE : THIN,
       calm: {
-        left: words.left - outer.left - 400, top: words.top - outer.top, right: words.right - outer.left, bottom: words.bottom - outer.top,
+        left: wrds.left - out.left - 400, top: wrds.top - out.top, right: wrds.right - out.left, bottom: wrds.bottom - out.top,
       },
     };
-    glass!.lay(layout, copy, parseFloat(getComputedStyle(hero).paddingTop));
-    sized = '';
-    stale = false;
+    gls!.lay(lay, copy, parseFloat(getComputedStyle(hero).paddingTop));
+    szd = '';
+    stal = false;
   }
 
-  /** Where the drop is wanted, in units of the mark; null sends it home. */
-  function wanted(now: number, top: number): Point | null {
-    const { x, y, unit, width, height } = layout;
-    if (pointer && now - pointer.at < HOLD) {
-      const over = links?.getBoundingClientRect();
-      const { x: px, y: py } = pointer;
+  function want(now: number, top: number): Pnt | null {
+    const { x, y, unit, w: wdth, h: hght } = lay;
+    if (ptr && now - ptr.at < HOLD) {
+      const over = lnks?.getBoundingClientRect();
+      const { x: px, y: py } = ptr;
       if (over && px > over.left - 12 && px < over.right + 12 && py > over.top && py < over.bottom) return null;
-      const down = py - top - (pointer.touch ? 44 : 0);
-      if (px < 0 || px > width || down < 0 || down > height - 30) return null;
+      const down = py - top - (ptr.tch ? 44 : 0);
+      if (px < 0 || px > wdth || down < 0 || down > hght - 30) return null;
       return [(px - x) / unit, (down - y) / unit];
     }
-    if (!fine.matches && gone > 0.004 && gone < 0.36) return [140 + 104 * smooth(0, 0.15, gone), 40];
+    if (!fine.matches && gone > 0.004 && gone < 0.36) return [140 + 104 * smth(0, 0.15, gone), 40];
     return null;
   }
 
   function pace(step: number) {
     if (step > 0.25) return;
     slow = step > 0.026 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow < 12 || quality === QUALITY.length - 1) return;
-    quality++;
+    if (slow < 12 || qual === QUAL.length - 1) return;
+    qual++;
     slow = 0;
   }
 
-  function frame(now: number) {
-    frameId = 0;
-    if (!glass || !near) return void (last = 0);
-    if (stale) measure();
+  function frm(now: number) {
+    raf = 0;
+    if (!gls || !near) return void (last = 0);
+    if (stal) meas();
     const { top } = hero.getBoundingClientRect();
     const step = last ? Math.min(0.25, (now - last) / 1000) : 1 / 60;
-    const { width, height, unit, y, ratio } = layout;
+    const { w: wdth, h: hght, unit, y, rat: rt } = lay;
 
-    const arriving = age < DONE;
+    const arvn = age < DONE;
     age += step;
-    const goal = age > STAND ? wanted(now, top) : null;
-    let moving = arriving;
-    const lean = goal ? [clamp((goal[0] - 128) / 260), clamp((goal[1] - 100) / 220)] : [0, 0];
-    const rolling = fine.matches ? 0 : smooth(0, 0.16, gone);
-    const look = [YAW * lean[0] + 0.24 * rolling, PITCH * lean[1] - 0.1 * rolling];
-    if (arrivesNew && age < STAND + 0.1) look[0] -= 0.3 * (1 - smooth(1.05, STAND, age));
-    if (!splashed && age > 0.72) {
-      splashed = true;
-      ripples.add([127, 190], 3);
+    const goal = age > STND ? want(now, top) : null;
+    let mvng = arvn;
+    const lean = goal ? [clmp((goal[0] - 128) / 260), clmp((goal[1] - 100) / 220)] : [0, 0];
+    const roll = fine.matches ? 0 : smth(0, 0.16, gone);
+    const look = [YAW * lean[0] + 0.24 * roll, PTCH * lean[1] - 0.1 * roll];
+    if (anew && age < STND + 0.1) look[0] -= 0.3 * (1 - smth(1.05, STND, age));
+    if (!spls && age > 0.72) {
+      spls = true;
+      rips.add([127, 190], 3);
     }
-    const wave = greet(age - HELLO);
-    const parts = Math.ceil(step / 0.008);
-    for (let i = 0; i < parts; i++) {
-      const dt = step / parts;
-      const stirred = [
+    const wave = hail(age - HEY);
+    const prts = Math.ceil(step / 0.008);
+    for (let i = 0; i < prts; i++) {
+      const dt = step / prts;
+      const stir = [
         drop.step(goal, gone < 0.08, dt),
-        ripples.step(dt),
+        rips.step(dt),
         yaw.step(look[0], 5.5, dt),
-        pitch.step(look[1], 5.5, dt),
-        tipYaw.step(yaw.value, 11, dt),
-        tipPitch.step(pitch.value, 11, dt),
+        ptch.step(look[1], 5.5, dt),
+        tipy.step(yaw.val, 11, dt),
+        tipp.step(ptch.val, 11, dt),
         arm.step(0.13 * lean[1] + 0.05 * lean[0], 5, dt),
-        hand.step(arm.value * 0.5 + wave * 0.9, 13, dt),
+        hand.step(arm.val * 0.5 + wave * 0.9, 13, dt),
         nod.step(0.12 * lean[0] - 0.2 * wave, 6, dt),
       ];
-      if (i === parts - 1) moving ||= stirred.some(Boolean);
+      if (i === prts - 1) mvng ||= stir.some(Boolean);
     }
 
-    const shape = shapeOf({
-      time: arrivesNew ? age : 9, arm: arm.value + wave, hand: hand.value, nod: nod.value,
-      turn: [yaw.value, pitch.value], tips: [tipYaw.value, tipPitch.value], gone,
-      floor: (height - y) / unit - 12, travel: height / unit,
+    const shp = shpe({
+      time: anew ? age : 9, arm: arm.val + wave, hand: hand.val, nod: nod.val,
+      turn: [yaw.val, ptch.val], tips: [tipy.val, tipp.val], gone,
+      flr: (hght - y) / unit - 12, trav: hght / unit,
     });
 
-    const sharp = ratio * (moving ? QUALITY[quality] : 1);
-    if (sized !== (sized = `${width},${height},${sharp}`)) glass.size(width, height, sharp);
-    const drawn = glass.draw(shape, drop.bead, {
-      written: arrivesNew ? Math.min(1, age / 0.55) : 1,
-      pull: arrivesNew && age < STAND ? 8 * Math.sin((Math.PI * age) / STAND) : 0,
-      ripples: ripples.list,
+    const shrp = rt * (mvng ? QUAL[qual] : 1);
+    if (szd !== (szd = `${wdth},${hght},${shrp}`)) gls.size(wdth, hght, shrp);
+    const drwn = gls.draw(shp, drop.bead, {
+      wrtn: anew ? Math.min(1, age / 0.55) : 1,
+      pull: anew && age < STND ? 8 * Math.sin((Math.PI * age) / STND) : 0,
+      rips: rips.list,
     });
-    if (!drawn) return lost();
-    if (!arrivesNew) hero.dataset.live = 'land';
-    if (!moving) settled();
-    if (moving && last) pace(step);
-    last = moving ? now : 0;
+    if (!drwn) return lost();
+    if (!anew) hero.dataset.live = 'land';
+    if (!mvng) setd();
+    if (mvng && last) pace(step);
+    last = mvng ? now : 0;
     clearTimeout(nap);
-    if (moving) wake();
-    else if (goal && pointer) nap = window.setTimeout(wake, Math.max(0, pointer.at + HOLD - now) + 16);
+    if (mvng) wake();
+    else if (goal && ptr) nap = window.setTimeout(wake, Math.max(0, ptr.at + HOLD - now) + 16);
   }
 
   function wake() {
-    if (!frameId && glass && near && !document.hidden) frameId = requestAnimationFrame(frame);
+    if (!raf && gls && near && !document.hidden) raf = requestAnimationFrame(frm);
   }
-  const remeasure = () => {
-    stale = true;
+  const redo = () => {
+    stal = true;
     wake();
   };
-  const resume = () => {
+  const rsum = () => {
     last = 0;
-    cancelAnimationFrame(frameId);
-    frameId = 0;
+    cancelAnimationFrame(raf);
+    raf = 0;
     wake();
   };
-  const point = (e: PointerEvent) => {
-    const touch = e.pointerType === 'touch';
-    if (touch && !box.contains(e.target as Node)) return;
-    pointer = { x: e.clientX, y: e.clientY, at: performance.now(), touch };
+  const pnt = (e: PointerEvent) => {
+    const tch = e.pointerType === 'touch';
+    if (tch && !box.contains(e.target as Node)) return;
+    ptr = { x: e.clientX, y: e.clientY, at: performance.now(), tch };
     wake();
   };
 
   function open() {
-    canvas = document.createElement('canvas');
+    cnv = document.createElement('canvas');
     try {
-      glass = createGlass(canvas);
+      gls = glas(cnv);
     } catch {
       hero.dataset.live = 'lost';
-      settled();
+      setd();
       return;
     }
-    canvas.addEventListener('webglcontextlost', lost);
-    host.append(canvas);
-    stale = true;
+    cnv.addEventListener('webglcontextlost', lost);
+    host.append(cnv);
+    stal = true;
     wake();
   }
   function shut() {
-    cancelAnimationFrame(frameId);
+    cancelAnimationFrame(raf);
     clearTimeout(nap);
-    frameId = last = 0;
+    raf = last = 0;
     hero.dataset.live = 'lost';
-    canvas?.removeEventListener('webglcontextlost', lost);
-    canvas?.remove();
-    glass?.dispose();
-    glass = null;
+    cnv?.removeEventListener('webglcontextlost', lost);
+    cnv?.remove();
+    gls?.dsps();
+    gls = null;
   }
   function lost() {
     shut();
-    if (recovered) return;
-    recovered = true;
-    arrivesNew = false;
+    if (recv) return;
+    recv = true;
+    anew = false;
     age = DONE;
-    ripples = new Ripples();
-    drop = new Drop(ripples);
-    retry = window.setTimeout(open, 1200);
+    rips = new Rips();
+    drop = new Drop(rips);
+    rtry = window.setTimeout(open, 1200);
   }
 
-  const views = new IntersectionObserver(([{ isIntersecting }]) => {
-    near = isIntersecting;
-    resume();
+  const vws = new IntersectionObserver(([{ isIntersecting: seen }]) => {
+    near = seen;
+    rsum();
   });
-  views.observe(hero);
-  /** Drawn before the browser paints, so no frame shows the old picture stretched. */
-  const sizes = new ResizeObserver(() => {
-    stale = true;
-    if (!canvas?.isConnected) return;
-    cancelAnimationFrame(frameId);
-    frame(performance.now());
+  vws.observe(hero);
+  const szs = new ResizeObserver(() => {
+    stal = true;
+    if (!cnv?.isConnected) return;
+    cancelAnimationFrame(raf);
+    frm(performance.now());
   });
-  for (const el of [hero, box, copy]) sizes.observe(el);
-  Promise.allSettled(copy.getAnimations({ subtree: true }).map((a) => a.finished)).then(remeasure);
-  const unfollow = follow(hero, (p) => {
+  for (const el of [hero, box, copy]) szs.observe(el);
+  Promise.allSettled(copy.getAnimations({ subtree: true }).map((a) => a.finished)).then(redo);
+  const quit = foll(hero, (p) => {
     gone = p;
     wake();
   }, { from: 0, to: 0, lag: 0.1 });
-  document.addEventListener('visibilitychange', resume);
-  addEventListener('pageshow', resume);
-  addEventListener('pointermove', point, { passive: true });
+  document.addEventListener('visibilitychange', rsum);
+  addEventListener('pageshow', rsum);
+  addEventListener('pointermove', pnt, { passive: true });
 
-  if (arrivesNew) {
+  if (anew) {
     hero.dataset.live = 'form';
     open();
   } else {
-    const arrival = still.getAnimations()[0];
-    if (arrival) arrival.finished.then(() => !closed && open(), () => {});
+    const come = stl.getAnimations()[0];
+    if (come) come.finished.then(() => !clsd && open(), () => {});
     else open();
   }
 
   return () => {
-    closed = true;
-    clearTimeout(retry);
-    views.disconnect();
-    sizes.disconnect();
-    unfollow();
-    document.removeEventListener('visibilitychange', resume);
-    removeEventListener('pageshow', resume);
-    removeEventListener('pointermove', point);
-    if (glass) shut();
+    clsd = true;
+    clearTimeout(rtry);
+    vws.disconnect();
+    szs.disconnect();
+    quit();
+    document.removeEventListener('visibilitychange', rsum);
+    removeEventListener('pageshow', rsum);
+    removeEventListener('pointermove', pnt);
+    if (gls) shut();
     delete hero.dataset.live;
   };
 }

@@ -1,35 +1,35 @@
-import { releases, type Release } from './content/public';
-import { Field } from './field/Field';
+import { rels, type Rel } from './content/public';
+import { Fld } from './field/Field';
 import { Hero } from './hero/Hero';
-import { Languages } from './story/Languages';
-import { Reading } from './story/Reading';
-import { About } from './ui/About';
-import { Footer } from './ui/Footer';
-import { Header } from './ui/Header';
-import { useAnchors } from './ui/useAnchors';
+import { Lngs } from './story/Languages';
+import { Read } from './story/Reading';
+import { Bio } from './ui/About';
+import { Foot } from './ui/Footer';
+import { Head } from './ui/Header';
+import { useA } from './ui/useAnchors';
 import { Work } from './work/Work';
 
-export function App({ items = releases }: { items?: Release[] }) {
-  const hasWork = items.length > 0;
+export function App({ list = rels }: { list?: Rel[] }) {
+  const work = list.length > 0;
 
-  useAnchors();
+  useA();
 
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Field />
-      <Header hasWork={hasWork} />
+      <Fld />
+      <Head work={work} />
       <div className="page">
         <main id="main" tabIndex={-1}>
-          <Hero hasWork={hasWork} />
-          <About />
-          <Languages />
-          <Reading />
-          {hasWork && <Work items={items} />}
+          <Hero work={work} />
+          <Bio />
+          <Lngs />
+          <Read />
+          {work && <Work list={list} />}
         </main>
-        <Footer />
+        <Foot />
       </div>
     </>
   );

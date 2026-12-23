@@ -1,7 +1,7 @@
 .glass {
   position: relative;
   border-radius: 999px;
-  color: var(--heading);
+  color: var(--head);
   isolation: isolate;
 }
 
@@ -29,19 +29,17 @@
 .glass-body canvas {
   position: absolute;
 }
-
-/* While the selection is lifted, the picture of the labels it bends stands in front of the real ones. */
 [data-raised] > .glass-body {
   z-index: 1;
 }
 
 .press {
-  transition: transform var(--settle);
+  transition: transform var(--setl);
 }
 
 [data-pressed] .press {
   transform: scale(1.03);
-  transition: transform var(--press-in);
+  transition: transform var(--prin);
 }
 
 .glass-group {
@@ -66,8 +64,6 @@
   -webkit-touch-callout: none;
   touch-action: pan-y;
 }
-
-/* The selection, while there is no lens to show it. */
 .glass-bar:not([data-glass]) [aria-current] .press {
   border-radius: 999px;
   background: rgb(255 255 255 / 0.11);

@@ -1,30 +1,30 @@
 import type { CSSProperties } from 'react';
-import type { Release } from '../content/project';
+import type { Rel } from '../content/project';
 
-const CELLS = 640;
+const CELS = 640;
 
-function read(words: string) {
-  const cells = [...`${words} `].flatMap((letter) => {
-    const bytes = [...new TextEncoder().encode(letter)];
-    return bytes.map((byte, i) => [byte.toString(16).padStart(2, '0'), i || letter === ' ' ? '\u00a0\u00a0' : `${letter}\u00a0`]);
+function read(wrds: string) {
+  const cels = [...`${wrds} `].flatMap((ltr) => {
+    const byts = [...new TextEncoder().encode(ltr)];
+    return byts.map((byte, i) => [byte.toString(16).padStart(2, '0'), i || ltr === ' ' ? '\u00a0\u00a0' : `${ltr}\u00a0`]);
   });
-  const all = Array.from({ length: CELLS }, (_, i) => cells[i % cells.length]);
+  const all = Array.from({ length: CELS }, (_, i) => cels[i % cels.length]);
   return [0, 1].map((side) => all.map((cell) => cell[side]).join(' '));
 }
 
-const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-const drawn = (shape: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">${shape}</svg>`)}")`;
+const esc = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const drwn = (shp: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">${shp}</svg>`)}")`;
 
-export function Bytes({ title, sentence, mark }: Pick<Release, 'title' | 'sentence' | 'mark'>) {
-  const [hex, letters] = read(sentence);
-  const shape = mark
+export function Byts({ ttl: titl, sent: sntn, mark }: Pick<Rel, 'ttl' | 'sent' | 'mark'>) {
+  const [hex, ltrs] = read(sntn);
+  const shp = mark
     ? `<path d="${mark}"/>`
-    : `<text x="128" y="221" font-size="262" font-weight="800" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif">${escape([...title][0].toUpperCase())}</text>`;
+    : `<text x="128" y="221" font-size="262" font-weight="800" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif">${esc([...titl][0].toUpperCase())}</text>`;
   return (
-    <div className="read" style={{ '--shape': drawn(shape) } as CSSProperties} aria-hidden="true">
+    <div className="read" style={{ '--shp': drwn(shp) } as CSSProperties} aria-hidden="true">
       <p>{hex}</p>
       <div>
-        <p>{letters}</p>
+        <p>{ltrs}</p>
       </div>
     </div>
   );

@@ -1,42 +1,41 @@
 import { useEffect, type RefObject } from 'react';
-import { settled } from './first';
+import { setd } from './first';
 
-const saveData = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
+const save = () => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
-const whenIdle = (run: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 60 }) : setTimeout(run, 30));
+const idle = (run: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 60 }) : setTimeout(run, 30));
 
-/** The still picture goes first on a slow line. */
-const pictured = (img: HTMLImageElement) =>
+const picd = (img: HTMLImageElement) =>
   img.complete ? Promise.resolve() : new Promise<void>((done) => {
     for (const type of ['load', 'error']) img.addEventListener(type, () => done(), { once: true });
   });
 
-export function useLive(ref: RefObject<HTMLElement | null>) {
+export function useL(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
-    const plain = matchMedia('(prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active)');
+    const flat = matchMedia('(prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active)');
     let run = 0;
     let stop: (() => void) | undefined;
 
-    const start = () => {
+    const strt = () => {
       const turn = ++run;
       stop?.();
       stop = undefined;
-      if (plain.matches || saveData()) return settled();
+      if (flat.matches || save()) return setd();
       const code = import('./live');
-      pictured(ref.current!.querySelector('img')!).then(() => code).then((live) => whenIdle(() => {
+      picd(ref.current!.querySelector('img')!).then(() => code).then((live) => idle(() => {
         if (turn !== run) return;
         const hero = ref.current!;
-        const [copy, box, still, host] = ['.hero-copy', '.hero-figure', '.hero-still', '.hero-live'].map((s) => hero.querySelector<HTMLElement>(s)!);
-        stop = live.mountLive({ hero, copy, box, still, host });
-      }), settled);
+        const [copy, box, rest, host] = ['.hero-copy', '.hero-figure', '.hero-still', '.hero-live'].map((s) => hero.querySelector<HTMLElement>(s)!);
+        stop = live.mnlv({ hero, copy, box, rest, host });
+      }), setd);
     };
 
-    start();
-    plain.addEventListener('change', start);
+    strt();
+    flat.addEventListener('change', strt);
     return () => {
       run++;
       stop?.();
-      plain.removeEventListener('change', start);
+      flat.removeEventListener('change', strt);
     };
   }, [ref]);
 }

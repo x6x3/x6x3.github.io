@@ -1,6 +1,6 @@
 .work {
-  padding-block: var(--section) calc(var(--section) * 0.5);
-  scroll-margin-top: calc(-1 * var(--section));
+  padding-block: var(--sect) calc(var(--sect) * 0.5);
+  scroll-margin-top: calc(-1 * var(--sect));
 }
 
 .release {
@@ -11,7 +11,7 @@
 }
 
 .release + .release {
-  margin-top: var(--section);
+  margin-top: var(--sect);
 }
 
 .release-title,
@@ -36,11 +36,11 @@
   flex: none;
   width: 0.98em;
   height: 0.98em;
-  fill: var(--heading);
+  fill: var(--head);
 }
 
 .app-icon rect {
-  fill: var(--graphite);
+  fill: var(--grph);
 }
 
 .release-copy,
@@ -49,7 +49,7 @@
 }
 
 .release-copy > p:first-child {
-  color: var(--heading);
+  color: var(--head);
   font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
   line-height: 1.4;
   letter-spacing: -0.012em;
@@ -97,7 +97,7 @@
 }
 
 .views li {
-  color: var(--heading);
+  color: var(--head);
   list-style: none;
 }
 
@@ -117,17 +117,17 @@
 .scene picture:nth-of-type(4) { grid-row: 8; }
 
 .stage[data-live] {
-  height: calc(var(--screen) * var(--span));
+  height: calc(var(--scrn) * var(--span));
 }
 
 .stage[data-live] .scene {
-  --shot: min(100%, (var(--screen) - var(--bar) - 15.5em) * var(--fit));
+  --shot: min(100%, (var(--scrn) - var(--bar) - 15.5em) * var(--fit));
   position: sticky;
   top: 0;
   grid-template-rows: repeat(2, max-content);
   align-content: center;
   justify-items: center;
-  height: var(--screen);
+  height: var(--scrn);
   gap: clamp(20px, 4vh, 40px);
   margin: 0;
   padding-block: var(--bar) 16px;
@@ -138,7 +138,7 @@
   display: block;
   grid-row: 1;
   width: var(--shot);
-  aspect-ratio: var(--ratio);
+  aspect-ratio: var(--rat);
   overflow: hidden;
   border-radius: 14px;
 }
@@ -191,7 +191,7 @@
 
 .stage[data-live] li {
   grid-row: auto;
-  transition: opacity 360ms var(--arrive);
+  transition: opacity 360ms var(--come);
 }
 
 .chip-tile {
@@ -240,12 +240,12 @@
   .scene :is(li, picture):nth-of-type(4) { grid-row: 4; }
 
   .stage[data-live] .scene {
-    --shot: min(66vw, 900px, (var(--screen) - var(--bar) - 24px) * var(--fit));
+    --shot: min(66vw, 900px, (var(--scrn) - var(--bar) - 24px) * var(--fit));
     grid-template-rows: max-content;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     justify-items: stretch;
-    height: var(--screen);
+    height: var(--scrn);
     margin: 0;
   }
 
@@ -285,7 +285,7 @@
 
 .cover {
   background: var(--page);
-  fill: var(--heading);
+  fill: var(--head);
 }
 
 .deep {
@@ -313,7 +313,7 @@
 
 .single > p {
   max-width: 34rem;
-  color: var(--heading);
+  color: var(--head);
 }
 
 [data-tall] :is(img, video) {
@@ -331,7 +331,7 @@
 }
 
 .clip video {
-  background: var(--graphite);
+  background: var(--grph);
 }
 
 .release > .read {
@@ -345,11 +345,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px var(--gap);
-  margin-top: var(--section);
+  margin-top: var(--sect);
 }
 
 .brief + .brief {
-  margin-top: calc(var(--section) * 0.6);
+  margin-top: calc(var(--sect) * 0.6);
 }
 
 .named {
@@ -384,7 +384,7 @@
 }
 
 .entry-copy .entry-sentence {
-  color: var(--heading);
+  color: var(--head);
 }
 
 .entry .entry-sentence {
@@ -457,10 +457,10 @@
 .read > div {
   position: absolute;
   inset: 0;
-  color: var(--heading);
+  color: var(--head);
   background: #26282c;
-  -webkit-mask: var(--shape) 50% 50% / var(--cut) no-repeat;
-  mask: var(--shape) 50% 50% / var(--cut) no-repeat;
+  -webkit-mask: var(--shp) 50% 50% / var(--cut) no-repeat;
+  mask: var(--shp) 50% 50% / var(--cut) no-repeat;
 }
 
 .read > div p {

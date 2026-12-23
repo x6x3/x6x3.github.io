@@ -1,1 +1,1 @@
-export { GlassBar, GlassButton, GlassGroup, GlassLink, GlassPanel } from './Glass';
+export { GBar, GBtn, Grp, GLnk, GPan } from './Glass';

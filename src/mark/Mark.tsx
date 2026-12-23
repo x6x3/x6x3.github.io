@@ -1,4 +1,4 @@
 import { WAVE } from './geometry';
-import { Person } from './Person';
+import { Prsn } from './Person';
 
-export const Mark = (props: { className?: string; title?: string }) => <Person pose={WAVE} {...props} />;
+export const Mark = (prps: { cls?: string; ttl?: string }) => <Prsn pose={WAVE} {...prps} />;

@@ -1,5 +1,5 @@
-import { decode, hex } from '../motion/decode';
-import { follow } from '../motion/scroll';
+import { dec, hex } from '../motion/decode';
+import { foll } from '../motion/scroll';
 import { EYE } from './rows';
 
 const TILT = -44;
@@ -28,13 +28,13 @@ function rise(box: HTMLElement, text: string) {
     pic.style.transform = full ? '' : `rotateX(${(TILT * lean).toFixed(3)}deg)`;
     pic.style.opacity = full ? '' : `${1 - 0.5 * lean}`;
   };
-  const near = new IntersectionObserver(([{ isIntersecting }]) => {
-    if (!isIntersecting) return;
+  const near = new IntersectionObserver(([{ isIntersecting: seen }]) => {
+    if (!seen) return;
     near.disconnect();
     box.querySelector('img')?.setAttribute('loading', 'eager');
   }, { rootMargin: '80%' });
   near.observe(box);
-  const stop = follow(box, show, { from: 0.8, to: 0.8 });
+  const stop = foll(box, show, { from: 0.8, to: 0.8 });
   return () => {
     stop();
     near.disconnect();
@@ -44,7 +44,7 @@ function rise(box: HTMLElement, text: string) {
   };
 }
 
-export function arrive(el: HTMLElement) {
+export function come(el: HTMLElement) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const text = el.querySelector('.entry-sentence')!.textContent!;
   let undo: (() => void)[] = [];
@@ -53,21 +53,21 @@ export function arrive(el: HTMLElement) {
     undo.forEach((fn) => fn());
     undo = [];
   };
-  const start = () => {
+  const strt = () => {
     rest();
     if (calm.matches) return;
     undo = [...el.querySelectorAll<HTMLElement>('.uncover')].map((box) => rise(box, text));
     const read = el.querySelector<HTMLElement>('.read');
     if (!read) return;
-    undo.push(follow(read, (p) => read.style.setProperty('--grow', (0.5 + 0.5 * p).toFixed(4)), { from: 0.95, to: 0.9 }));
+    undo.push(foll(read, (p) => read.style.setProperty('--grow', (0.5 + 0.5 * p).toFixed(4)), { from: 0.95, to: 0.9 }));
     undo.push(() => read.style.removeProperty('--grow'));
   };
 
-  const name = decode(el.querySelector('h3')!, { to: 0.74, room: 24 });
-  start();
-  calm.addEventListener('change', start);
+  const name = dec(el.querySelector('h3')!, { to: 0.74, room: 24 });
+  strt();
+  calm.addEventListener('change', strt);
   return () => {
-    calm.removeEventListener('change', start);
+    calm.removeEventListener('change', strt);
     name();
     rest();
   };

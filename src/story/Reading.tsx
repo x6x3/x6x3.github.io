@@ -1,48 +1,48 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
-import { KEY, instructions } from '../content/machine';
-import { practice, reading } from '../content/public';
+import { KEY, inss } from '../content/machine';
+import { prac, read } from '../content/public';
 import { WAVE } from '../mark/geometry';
-import { Person } from '../mark/Person';
-import { NARROW, beats, hex, parts } from './model';
-import { Tools } from './Tools';
-import { useLive } from './useLive';
-import { order, sent, told, trace, waits } from './words';
+import { Prsn } from '../mark/Person';
+import { THIN, bts, hex, prts } from './model';
+import { Tool } from './Tools';
+import { useL } from './useLive';
+import { ord, sent, told, trac, wait } from './words';
 import './story.css';
 
-const [stat, runtime, tools] = practice;
+const [stat, rtim, tool] = prac;
 
-const pace = ({ overlap, length, text, leave }: (typeof beats)['static']) =>
-  ({ '--overlap': overlap, '--length': length, '--text': text, '--leave': leave }) as CSSProperties;
+const pace = ({ lap, len, text, left }: (typeof bts)['stic']) =>
+  ({ '--lap': lap, '--len': len, '--text': text, '--left': left }) as CSSProperties;
 
-function Words({ of, note, children }: { of: (typeof practice)[number]; note: string; children?: ReactNode }) {
+function Wrds({ of, note, children }: { of: (typeof prac)[number]; note: string; children?: ReactNode }) {
   return (
     <div className="part-words">
       {children}
       <div className="part-copy" data-calm>
-        <h3>{of.title}</h3>
+        <h3>{of.ttl}</h3>
         <p>{of.text}</p>
-        <p className="part-using">{of.using}</p>
+        <p className="part-using">{of.usng}</p>
         <p className="part-note">{note}</p>
       </div>
     </div>
   );
 }
 
-function Instruction({ at }: { at: number }) {
-  const [before, after] = parts[at];
+function Ins({ at }: { at: number }) {
+  const [prev, next] = prts[at];
   return (
     <>
       <code className="ins" translate="no">
-        {before}
-        {after !== undefined && <b className="key">0x{hex(KEY)}</b>}
-        {after}
+        {prev}
+        {next !== undefined && <b className="key">0x{hex(KEY)}</b>}
+        {next}
       </code>
-      <span className="means">{instructions[at].means}</span>
+      <span className="means">{inss[at].mean}</span>
     </>
   );
 }
 
-const Crossing = () => (
+const Crss = () => (
   <span className="cross" aria-hidden="true">
     <svg viewBox="0 0 4 1" preserveAspectRatio="none" fill="none" stroke="currentColor">
       {[0, 1, 2, 3].map((i) => (
@@ -52,51 +52,51 @@ const Crossing = () => (
   </span>
 );
 
-const Decode = () => (
+const Dec = () => (
   <figure className="part-figure decode" data-calm>
     <ol>
-      {instructions.map(({ bytes }, i) => (
+      {inss.map(({ byts: byt }, i) => (
         <li key={i}>
           <code className="mem" translate="no">
-            {bytes.map((b, k) => (
+            {byt.map((b, k) => (
               <span key={k}>
                 <span className="b">{hex(b)}</span>{' '}
               </span>
             ))}
           </code>
-          <Crossing />
+          <Crss />
           <code className="enc" translate="no">
-            {[...bytes].reverse().map((b, k) => (
+            {[...byt].reverse().map((b, k) => (
               <span key={k}>
                 <span className="b">{hex(b)}</span>
               </span>
             ))}
           </code>
           <span className="head">
-            <Instruction at={i} />
+            <Ins at={i} />
           </span>
         </li>
       ))}
     </ol>
-    <figcaption>{order}</figcaption>
+    <figcaption>{ord}</figcaption>
   </figure>
 );
 
 const runs = sent.map((byte) => ({ byte, told: told(byte) }));
 
-const Trace = () => (
+const Trac = () => (
   <div className="part-figure trace" data-calm>
-    <div className="floors" role="table" aria-label={trace}>
+    <div className="floors" role="table" aria-label={trac}>
       {[-1, 0, 1, 2].map((at, row) => (
         <div key={at} className="floor" role="row">
           <span className="head" role="rowheader">
             {at < 0 ? (
               <>
                 <code className="ins" translate="no">w0</code>
-                <span className="means">{waits}</span>
+                <span className="means">{wait}</span>
               </>
             ) : (
-              <Instruction at={at} />
+              <Ins at={at} />
             )}
           </span>
           {runs.map(({ byte, told }) => (
@@ -107,7 +107,7 @@ const Trace = () => (
                     <code translate="no">0x{hex(byte)}</code>
                     <code translate="no">{told[3].state}</code>
                   </span>
-                  <Person pose={WAVE} view={NARROW} />
+                  <Prsn pose={WAVE} view={THIN} />
                 </span>
               )}
               <span className="told">
@@ -123,25 +123,25 @@ const Trace = () => (
   </div>
 );
 
-export function Reading() {
+export function Read() {
   const root = useRef<HTMLElement>(null);
-  useLive(root, 'reading');
+  useL(root, 'read');
 
   return (
-    <section ref={root} id="practice" className="reading shell" style={pace(beats.static)} aria-labelledby="practice-heading">
+    <section ref={root} id="practice" className="reading shell" style={pace(bts.stic)} aria-labelledby="practice-heading">
       <div className="part">
-        <Words of={stat} note={reading.static}>
+        <Wrds of={stat} note={read.stic}>
           <h2 id="practice-heading" data-calm>
             How I read software
           </h2>
-        </Words>
-        <Decode />
+        </Wrds>
+        <Dec />
       </div>
-      <div className="part" style={pace(beats.runtime)}>
-        <Words of={runtime} note={reading.runtime} />
-        <Trace />
+      <div className="part" style={pace(bts.rtim)}>
+        <Wrds of={rtim} note={read.rtim} />
+        <Trac />
       </div>
-      <Tools of={tools} pace={pace(beats.tools)} />
+      <Tool of={tool} pace={pace(bts.tool)} />
     </section>
   );
 }

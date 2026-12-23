@@ -1,53 +1,53 @@
 import { useRef } from 'react';
-import { handle, links } from '../content/public';
-import { GlassBar, GlassGroup, GlassLink } from '../glass';
+import { hndl, lnks } from '../content/public';
+import { GBar, Grp, GLnk } from '../glass';
 import { WAVE } from '../mark/geometry';
-import { Person } from '../mark/Person';
-import { useHeader } from './useHeader';
-import { useReading } from './useReading';
-import { useWave } from './useWave';
+import { Prsn } from '../mark/Person';
+import { useH } from './useHeader';
+import { useD } from './useReading';
+import { useW } from './useWave';
 
-const sections = [
-  { id: 'about', label: 'About', covers: ['about'] },
-  { id: 'languages', label: 'How I work', covers: ['languages', 'practice'] },
-  { id: 'work', label: 'Work', covers: ['work'] },
+const scts = [
+  { id: 'about', lab: 'About', covs: ['about'] },
+  { id: 'languages', lab: 'How I work', covs: ['languages', 'practice'] },
+  { id: 'work', lab: 'Work', covs: ['work'] },
 ];
-const order = sections.flatMap(({ covers }) => covers);
+const ord = scts.flatMap(({ covs: cvrs }) => cvrs);
 
-export function Header({ hasWork }: { hasWork: boolean }) {
+export function Head({ work }: { work: boolean }) {
   const ref = useRef<HTMLElement>(null);
-  const [figure, wave] = useWave(WAVE);
-  const reached = useReading(
-    () => order.map((id) => document.getElementById(id)).filter((el) => el !== null),
+  const [fig, wave] = useW(WAVE);
+  const rchd = useD(
+    () => ord.map((id) => document.getElementById(id)).filter((el) => el !== null),
     () => innerHeight * 0.45,
   );
-  const current = reached === null || reached < 0 ? null : sections.findIndex(({ covers }) => covers.includes(order[reached]));
-  useHeader(ref);
+  const cur = rchd === null || rchd < 0 ? null : scts.findIndex(({ covs: cvrs }) => cvrs.includes(ord[rchd]));
+  useH(ref);
 
   return (
     <header ref={ref} className="site-header">
-      <GlassBar className="site-bar shell">
-        <GlassLink
-          small
+      <GBar cls="site-bar shell">
+        <GLnk
+          sm
           href="/"
-          aria-label={`${handle}, home`}
+          aria-label={`${hndl}, home`}
           onPointerEnter={(e) => e.pointerType === 'mouse' && wave()}
           onFocus={(e) => e.target.matches(':focus-visible') && wave()}
         >
-          <Person ref={figure} pose={WAVE} />
-          <span translate="no">{handle}</span>
-        </GlassLink>
-        <GlassGroup className="site-nav" aria-label="Main">
-          {sections.slice(0, hasWork ? 3 : 2).map(({ id, label }, i) => (
-            <a key={id} href={`#${id}`} aria-current={current === i ? 'true' : undefined}>
-              <span className="press">{label}</span>
+          <Prsn ref={fig} pose={WAVE} />
+          <span translate="no">{hndl}</span>
+        </GLnk>
+        <Grp className="site-nav" aria-label="Main">
+          {scts.slice(0, work ? 3 : 2).map(({ id, lab: lbl }, i) => (
+            <a key={id} href={`#${id}`} aria-current={cur === i ? 'true' : undefined}>
+              <span className="press">{lbl}</span>
             </a>
           ))}
-          <a className="wide" href={links.github}>
+          <a className="wide" href={lnks.hub}>
             <span className="press">GitHub</span>
           </a>
-        </GlassGroup>
-      </GlassBar>
+        </Grp>
+      </GBar>
     </header>
   );
 }

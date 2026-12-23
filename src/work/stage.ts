@@ -1,9 +1,9 @@
 import { gsap } from '../motion/gsap';
-import { follow } from '../motion/scroll';
+import { foll } from '../motion/scroll';
 import { look, room, bulk } from './deep';
 import { wait, rows } from './rows';
 
-const HEART = [0.5, 219.5 / 664];
+const HRT = [0.5, 219.5 / 664];
 const HALF = 6.5;
 const OPEN = 0.37;
 
@@ -17,7 +17,7 @@ function spot(pic: HTMLElement) {
   return { by: w / wide, from: [x / w, y / h], to: [u / w, v / h] };
 }
 
-export function stage(el: HTMLElement) {
+export function stg(el: HTMLElement) {
   const find = gsap.utils.selector(el);
   const [box] = find('.frame') as HTMLElement[];
   const [chip] = find('.chip');
@@ -71,13 +71,13 @@ export function stage(el: HTMLElement) {
     if (chip) {
       const next = zoom[1];
       const pull = { at: 0 };
-      gsap.set(chip, { opacity: 0, transformOrigin: `50% ${HEART[1] * 100}%` });
+      gsap.set(chip, { opacity: 0, transformOrigin: `50% ${HRT[1] * 100}%` });
       if (at.length > 1) time.to(chip, { opacity: 1, duration: 0.035, ease: 'none' }, at[1] - 0.035);
       if (next) {
         const move = () => {
-          const scale = next.by ** pull.at;
-          const [xPercent, yPercent] = HEART.map((mid, i) => (((mid - next.from[i]) * next.by - mid) * 100 * (scale - 1)) / (next.by - 1));
-          gsap.set(chip, { scale, xPercent, yPercent, force3D: false });
+          const scl = next.by ** pull.at;
+          const [xpr, ypr] = HRT.map((mid, i) => (((mid - next.from[i]) * next.by - mid) * 100 * (scl - 1)) / (next.by - 1));
+          gsap.set(chip, { scale: scl, xPercent: xpr, yPercent: ypr, force3D: false });
         };
         time.to(pull, { at: 1, duration: 0.085, ease: 'power2.inOut', onUpdate: move }, at[1]);
       }
@@ -133,7 +133,7 @@ export function stage(el: HTMLElement) {
   });
 
   undo.push(
-    follow(el, (p) => {
+    foll(el, (p) => {
       time.progress(p);
       tell(at.findLastIndex((from) => p >= from + (from && 0.04)));
     }, { from: 0, to: 1, lag: 0.09 }),
@@ -141,11 +141,11 @@ export function stage(el: HTMLElement) {
   if (mark) {
     const span = el.offsetHeight / innerHeight;
     const ease = gsap.parseEase('sine.inOut');
-    undo.push(follow(el, (p) => {
+    undo.push(foll(el, (p) => {
       cam.go = ease(p);
       draw();
     }, { from: 0.22, to: span - OPEN * (span - 1), lag: 0.09 }));
-    undo.push(follow(box, (p) => {
+    undo.push(foll(box, (p) => {
       cam.side = p;
       draw();
     }, { from: 0.8, to: 1, lag: 0.09 }));

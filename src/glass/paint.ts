@@ -1,17 +1,17 @@
 type Run = { text: string; x: number; y: number; w: number };
-type Block = { el: Element; box: boolean; text: boolean; shapes?: SVGGraphicsElement[]; clip: Element | null; runs?: Run[]; seen: boolean };
+type Blk = { el: Element; box: boolean; text: boolean; shps?: SVGGraphicsElement[]; clip: Element | null; runs?: Run[]; seen: boolean };
 type Pen = CanvasRenderingContext2D;
 
-const PARTS = '.glass-body';
-const SHAPES = 'path, ellipse, circle, line, rect, polyline, polygon';
-const LARGE = 28;
+const PRTS = '.glass-body';
+const SHPS = 'path, ellipse, circle, line, rect, polyline, polygon';
+const BIG = 28;
 
-const clear = (color: string) => color === 'transparent' || /(,|\/)\s*0\)$/.test(color);
+const clr = (col: string) => col === 'transparent' || /(,|\/)\s*0\)$/.test(col);
 export type Box = { left: number; top: number; right: number; bottom: number };
 const near = (r: DOMRect, at: Box) => r.right > at.left && r.left < at.right && r.bottom > at.top && r.top < at.bottom;
 
-function rounded(pen: Pen, r: DOMRect, radius: number) {
-  const q = Math.min(radius, r.width / 2, r.height / 2);
+function rndd(pen: Pen, r: DOMRect, rad: number) {
+  const q = Math.min(rad, r.width / 2, r.height / 2);
   pen.beginPath();
   pen.moveTo(r.left + q, r.top);
   pen.arcTo(r.right, r.top, r.right, r.bottom, q);
@@ -21,7 +21,7 @@ function rounded(pen: Pen, r: DOMRect, radius: number) {
   pen.closePath();
 }
 
-function trace(pen: Pen, el: SVGGraphicsElement) {
+function trac(pen: Pen, el: SVGGraphicsElement) {
   const at = (name: string) => Number(el.getAttribute(name)) || 0;
   const path = new Path2D(el.getAttribute('d') ?? undefined);
   if (el.matches('ellipse, circle')) path.ellipse(at('cx'), at('cy'), at('rx') || at('r'), at('ry') || at('r'), 0, 0, 7);
@@ -33,69 +33,68 @@ function trace(pen: Pen, el: SVGGraphicsElement) {
     const n = (el.getAttribute('points')?.match(/-?[\d.]+/g) ?? []).map(Number);
     for (let i = 0; i < n.length; i += 2) path.lineTo(n[i], n[i + 1]);
   }
-  const style = getComputedStyle(el);
-  if (style.fill !== 'none') {
-    pen.fillStyle = style.fill;
+  const sty = getComputedStyle(el);
+  if (sty.fill !== 'none') {
+    pen.fillStyle = sty.fill;
     pen.fill(path);
   }
-  if (style.stroke !== 'none') {
-    pen.strokeStyle = style.stroke;
-    pen.lineWidth = parseFloat(style.strokeWidth);
-    pen.lineCap = style.strokeLinecap as CanvasLineCap;
+  if (sty.stroke !== 'none') {
+    pen.strokeStyle = sty.stroke;
+    pen.lineWidth = parseFloat(sty.strokeWidth);
+    pen.lineCap = sty.strokeLinecap as CanvasLineCap;
     pen.stroke(path);
   }
 }
 
-/** Paints any part of the page into a 2D canvas, reading positions live so pinned and moving elements stay true. */
-export function createPainter(changed: () => void) {
-  const known = new Map<Element, Block>();
-  const range = document.createRange();
+export function pntr(chgd: () => void) {
+  const know = new Map<Element, Blk>();
+  const rng = document.createRange();
   const kept = new Map<Element, HTMLCanvasElement>();
-  let blocks: Block[] = [];
-  let stale = true;
+  let blks: Blk[] = [];
+  let stal = true;
 
-  const seen = new IntersectionObserver((entries) => {
-    for (const { target, isIntersecting } of entries) {
-      const block = known.get(target);
-      if (block) block.seen = isIntersecting;
+  const seen = new IntersectionObserver((ents) => {
+    for (const { target: targ, isIntersecting: seen } of ents) {
+      const blk = know.get(targ);
+      if (blk) blk.seen = seen;
     }
-    changed();
+    chgd();
   }, { rootMargin: '80px' });
 
-  function read(el: Element, clip: Element | null): Block | null {
-    const style = getComputedStyle(el);
+  function read(el: Element, clip: Element | null): Blk | null {
+    const sty = getComputedStyle(el);
     const svg = el instanceof SVGSVGElement;
     const text = !svg && [...el.childNodes].some((n) => n.nodeType === 3 && /\S/.test(n.nodeValue!));
-    const box = !clear(style.backgroundColor) || (parseFloat(style.borderTopWidth) > 0 && !clear(style.borderTopColor));
+    const box = !clr(sty.backgroundColor) || (parseFloat(sty.borderTopWidth) > 0 && !clr(sty.borderTopColor));
     if (!text && !box && !svg && !(el instanceof HTMLImageElement || el instanceof HTMLCanvasElement)) return null;
-    const shapes = svg ? [...el.querySelectorAll<SVGGraphicsElement>(SHAPES)].filter((s) => !s.closest('defs, clipPath, mask')) : undefined;
-    return { el, box, text, shapes, clip, seen: false };
+    const shps = svg ? [...el.querySelectorAll<SVGGraphicsElement>(SHPS)].filter((s) => !s.closest('defs, clipPath, mask')) : undefined;
+    return { el, box, text, shps, clip, seen: false };
   }
 
   function scan() {
-    stale = false;
-    blocks = [];
-    const walk = (parent: Element, clip: Element | null) => {
-      for (const el of parent.children) {
+    stal = false;
+    blks = [];
+    const walk = (par: Element, clip: Element | null) => {
+      for (const el of par.children) {
         if (el.matches('script, style, .sr, .glass-body') || (el instanceof SVGSVGElement && !el.clientWidth)) continue;
-        let block = known.get(el) ?? null;
-        if (!block) {
-          block = read(el, clip);
-          if (block) {
-            known.set(el, block);
+        let blk = know.get(el) ?? null;
+        if (!blk) {
+          blk = read(el, clip);
+          if (blk) {
+            know.set(el, blk);
             seen.observe(el);
           }
         }
-        if (block) blocks.push(block);
+        if (blk) blks.push(blk);
         if (el instanceof SVGSVGElement) continue;
         walk(el, el.childElementCount && getComputedStyle(el).overflowY !== 'visible' ? el : clip);
       }
     };
     walk(document.body, null);
-    const present = new Set(blocks);
-    for (const [el, block] of known) {
-      if (present.has(block)) continue;
-      known.delete(el);
+    const here = new Set(blks);
+    for (const [el, blk] of know) {
+      if (here.has(blk)) continue;
+      know.delete(el);
       kept.delete(el);
       seen.unobserve(el);
     }
@@ -108,142 +107,139 @@ export function createPainter(changed: () => void) {
     const list: Run[] = [];
     for (const node of el.childNodes) {
       if (node.nodeType !== 3) continue;
-      for (const { 0: text, index } of node.nodeValue!.matchAll(size > LARGE ? /\S/gu : /\S+/g)) {
-        range.setStart(node, index);
-        range.setEnd(node, index + text.length);
-        const r = range.getClientRects()[0];
+      for (const { 0: text, index: idx } of node.nodeValue!.matchAll(size > BIG ? /\S/gu : /\S+/g)) {
+        rng.setStart(node, idx);
+        rng.setEnd(node, idx + text.length);
+        const r = rng.getClientRects()[0];
         if (r?.width) list.push({ text, x: r.left - home.left, y: r.top - home.top + (r.height + up - down) / 2, w: r.width });
       }
     }
     return list;
   }
 
-  function draw(pen: Pen, block: Block, r: DOMRect, at: Box) {
-    const { el } = block;
-    const style = getComputedStyle(el);
-    if (style.visibility === 'hidden') return;
-    const radius = parseFloat(style.borderTopLeftRadius) || 0;
-    if (block.box) {
-      const width = parseFloat(style.borderTopWidth);
-      if (!clear(style.backgroundColor)) {
-        rounded(pen, r, radius);
-        pen.fillStyle = style.backgroundColor;
+  function draw(pen: Pen, blk: Blk, r: DOMRect, at: Box) {
+    const { el } = blk;
+    const sty = getComputedStyle(el);
+    if (sty.visibility === 'hidden') return;
+    const rad = parseFloat(sty.borderTopLeftRadius) || 0;
+    if (blk.box) {
+      const w = parseFloat(sty.borderTopWidth);
+      if (!clr(sty.backgroundColor)) {
+        rndd(pen, r, rad);
+        pen.fillStyle = sty.backgroundColor;
         pen.fill();
       }
-      if (width > 0 && !clear(style.borderTopColor)) {
-        pen.fillStyle = pen.strokeStyle = style.borderTopColor;
-        pen.lineWidth = width;
-        if (parseFloat(style.borderLeftWidth) > 0) {
-          rounded(pen, r, radius);
+      if (w > 0 && !clr(sty.borderTopColor)) {
+        pen.fillStyle = pen.strokeStyle = sty.borderTopColor;
+        pen.lineWidth = w;
+        if (parseFloat(sty.borderLeftWidth) > 0) {
+          rndd(pen, r, rad);
           pen.stroke();
-        } else pen.fillRect(r.left, r.top, r.width, width);
+        } else pen.fillRect(r.left, r.top, r.width, w);
       }
     }
     if (el instanceof HTMLImageElement || el instanceof HTMLCanvasElement) {
-      const source = kept.get(el) ?? el;
-      const [w, h] = source instanceof HTMLImageElement ? [source.naturalWidth, source.naturalHeight] : [source.width, source.height];
+      const src = kept.get(el) ?? el;
+      const [w, h] = src instanceof HTMLImageElement ? [src.naturalWidth, src.naturalHeight] : [src.width, src.height];
       const left = Math.max(r.left, at.left), top = Math.max(r.top, at.top);
-      const right = Math.min(r.right, at.right), bottom = Math.min(r.bottom, at.bottom);
+      const rt = Math.min(r.right, at.right), bot = Math.min(r.bottom, at.bottom);
       const kx = w / r.width, ky = h / r.height;
-      if (!w || !h || right - left < 1 || bottom - top < 1) return;
+      if (!w || !h || rt - left < 1 || bot - top < 1) return;
       pen.save();
-      if (radius) {
-        rounded(pen, r, radius);
+      if (rad) {
+        rndd(pen, r, rad);
         pen.clip();
       }
-      pen.drawImage(source, (left - r.left) * kx, (top - r.top) * ky, (right - left) * kx, (bottom - top) * ky, left, top, right - left, bottom - top);
+      pen.drawImage(src, (left - r.left) * kx, (top - r.top) * ky, (rt - left) * kx, (bot - top) * ky, left, top, rt - left, bot - top);
       pen.restore();
     }
-    for (const shape of block.shapes ?? []) {
-      const m = shape.getScreenCTM();
+    for (const shp of blk.shps ?? []) {
+      const m = shp.getScreenCTM();
       if (!m) continue;
       pen.save();
       pen.transform(m.a, m.b, m.c, m.d, m.e, m.f);
-      trace(pen, shape);
+      trac(pen, shp);
       pen.restore();
     }
-    if (block.text && !clear(style.color)) {
-      const size = parseFloat(style.fontSize);
-      pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      pen.fillStyle = style.color;
-      block.runs ??= runs(pen, el, size);
-      for (const { text, x, y, w } of block.runs) {
+    if (blk.text && !clr(sty.color)) {
+      const size = parseFloat(sty.fontSize);
+      pen.font = `${sty.fontStyle} ${sty.fontWeight} ${sty.fontSize} ${sty.fontFamily}`;
+      pen.fillStyle = sty.color;
+      blk.runs ??= runs(pen, el, size);
+      for (const { text, x, y, w } of blk.runs) {
         const base = r.top + y;
         if (base > at.top - size && base < at.bottom + size) pen.fillText(text, r.left + x, base, w + 1);
       }
     }
   }
 
-  const watch = new MutationObserver((list) => {
+  const wtch = new MutationObserver((list) => {
     let hit = false;
-    for (const { target, type, addedNodes, removedNodes } of list) {
-      const el = target instanceof Element ? target : target.parentElement;
-      if (!el || el.closest(PARTS)) continue;
+    for (const { target: targ, type, addedNodes: news, removedNodes: gone } of list) {
+      const el = targ instanceof Element ? targ : targ.parentElement;
+      if (!el || el.closest(PRTS)) continue;
       if (type === 'childList') {
-        stale = true;
-        // Text put into or taken out of an element changes what it is, so it is read again.
-        if ([...addedNodes, ...removedNodes].some((n) => n.nodeType === 3)) known.delete(el);
+        stal = true;
+        if ([...news, ...gone].some((n) => n.nodeType === 3)) know.delete(el);
       }
       for (let e: Element | null = el; e; e = e.parentElement) {
-        const block = known.get(e);
-        if (block) block.runs = undefined;
+        const blk = know.get(e);
+        if (blk) blk.runs = undefined;
       }
       hit = true;
     }
-    if (hit) changed();
+    if (hit) chgd();
   });
-  watch.observe(document.body, { subtree: true, childList: true, characterData: true });
+  wtch.observe(document.body, { subtree: true, childList: true, characterData: true });
 
   return {
-    /** WebGL canvases usually forget their picture once it has been shown, so theirs is kept from the moment it is drawn. */
     keep(el: HTMLCanvasElement) {
       const gl = (el.getContext('webgl2') ?? el.getContext('webgl')) as WebGLRenderingContext | null;
       if (!gl || gl.getContextAttributes()?.preserveDrawingBuffer !== false) return;
       let copy = kept.get(el);
       if (!copy) kept.set(el, (copy = document.createElement('canvas')));
-      const scale = Math.min(1, el.clientWidth / el.width);
-      const [w, h] = [Math.round(el.width * scale), Math.round(el.height * scale)];
+      const scl = Math.min(1, el.clientWidth / el.width);
+      const [w, h] = [Math.round(el.width * scl), Math.round(el.height * scl)];
       if (copy.width !== w) copy.width = w;
       if (copy.height !== h) copy.height = h;
       const pen = copy.getContext('2d')!;
       pen.clearRect(0, 0, w, h);
       pen.drawImage(el, 0, 0, w, h);
     },
-    relayout() {
-      for (const block of known.values()) block.runs = undefined;
+    rlyt() {
+      for (const blk of know.values()) blk.runs = undefined;
     },
-    /** `spots` are the places that matter, `pick` says which elements belong to the picture. */
-    paint(pen: Pen, at: Box, scale: number, spots: Box[], pick: (el: Element) => boolean) {
-      if (stale) scan();
-      const fades = new Map<Element, number>();
+    pnt(pen: Pen, at: Box, scl: number, spts: Box[], pick: (el: Element) => boolean) {
+      if (stal) scan();
+      const fds = new Map<Element, number>();
       const fade = (el: Element | null): number => {
         if (!el || el === document.body) return 1;
-        let value = fades.get(el);
-        if (value === undefined) fades.set(el, (value = Number(getComputedStyle(el).opacity) * fade(el.parentElement)));
-        return value;
+        let val = fds.get(el);
+        if (val === undefined) fds.set(el, (val = Number(getComputedStyle(el).opacity) * fade(el.parentElement)));
+        return val;
       };
-      pen.setTransform(scale, 0, 0, scale, -at.left * scale, -at.top * scale);
-      for (const block of blocks) {
-        if (!block.seen || !pick(block.el)) continue;
-        const r = block.el.getBoundingClientRect();
-        if (!spots.some((spot) => near(r, spot))) continue;
-        const alpha = fade(block.el);
-        if (alpha < 0.02) continue;
+      pen.setTransform(scl, 0, 0, scl, -at.left * scl, -at.top * scl);
+      for (const blk of blks) {
+        if (!blk.seen || !pick(blk.el)) continue;
+        const r = blk.el.getBoundingClientRect();
+        if (!spts.some((spot) => near(r, spot))) continue;
+        const alph = fade(blk.el);
+        if (alph < 0.02) continue;
         pen.save();
-        pen.globalAlpha = alpha;
-        if (block.clip) {
-          const c = block.clip.getBoundingClientRect();
+        pen.globalAlpha = alph;
+        if (blk.clip) {
+          const c = blk.clip.getBoundingClientRect();
           pen.beginPath();
           pen.rect(c.left, c.top, c.width, c.height);
           pen.clip();
         }
-        draw(pen, block, r, at);
+        draw(pen, blk, r, at);
         pen.restore();
       }
     },
     stop() {
       seen.disconnect();
-      watch.disconnect();
+      wtch.disconnect();
     },
   };
 }

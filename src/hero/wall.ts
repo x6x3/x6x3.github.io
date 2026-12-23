@@ -1,90 +1,84 @@
-import { biography, languages, lead, name, practice, profession } from '../content/public';
+import { bio, lngs, lead, name, prac, prof } from '../content/public';
 import { BOX } from '../mark/geometry';
 
 const text = [
-  name, profession, lead, ...biography, languages,
-  ...practice.flatMap(({ title, text, using }) => [title, text, using]),
+  name, prof, lead, ...bio, lngs,
+  ...prac.flatMap(({ ttl: titl, text, usng: usn }) => [titl, text, usn]),
 ].join('\n');
 
-const bytes = new TextEncoder().encode(text);
-/** What each byte says: a character sits on its first byte, the rest of it is silent. */
+const byts = new TextEncoder().encode(text);
 const said: string[] = [...text].flatMap((c) => [c.trim(), ...Array(new TextEncoder().encode(c).length - 1).fill('')]);
 
-/** Bytes are laid out around the figure, not the window, so the same ones always lie behind it. */
-export type Grid = { row: number; left: number; start: number; w: number; h: number };
-export const WIDE: Grid = { row: 155, left: 104, start: 872, w: 6.6, h: 9.4 };
-export const NARROW: Grid = { row: 103, left: 60, start: 978, w: 9.6, h: 12.8 };
+export type Grid = { row: number; left: number; strt: number; w: number; h: number };
+export const WIDE: Grid = { row: 155, left: 104, strt: 872, w: 6.6, h: 9.4 };
+export const THIN: Grid = { row: 103, left: 60, strt: 978, w: 9.6, h: 12.8 };
 
-export type Layout = {
-  width: number;
-  height: number;
-  ratio: number;
-  /** The figure's box: its left, its top, and the pixels in one unit of the mark. */
+export type Lay = {
+  w: number;
+  h: number;
+  rat: number;
   x: number;
   y: number;
   unit: number;
   grid: Grid;
-  /** What the copy covers, relative to the hero. */
   calm: { left: number; top: number; right: number; bottom: number };
 };
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 
-/** Red holds the bytes, green what they say, blue the copy, all in one place so they cannot drift apart. */
-export function drawWall(canvas: HTMLCanvasElement, l: Layout, copy: HTMLElement) {
-  canvas.width = Math.round(l.width * l.ratio);
-  canvas.height = Math.round(l.height * l.ratio);
-  const ctx = canvas.getContext('2d')!;
+export function wall(cnv: HTMLCanvasElement, l: Lay, copy: HTMLElement) {
+  cnv.width = Math.round(l.w * l.rat);
+  cnv.height = Math.round(l.h * l.rat);
+  const ctx = cnv.getContext('2d')!;
   const mono = getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'monospace';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, cnv.width, cnv.height);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.scale(canvas.width / l.width, canvas.height / l.height);
+  ctx.scale(cnv.width / l.w, cnv.height / l.h);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
-  const { row, left, start } = l.grid;
+  const { row, left, strt: str } = l.grid;
   const [w, h] = [l.grid.w * l.unit, l.grid.h * l.unit];
   const [cx, cy] = [l.x + (BOX / 2) * l.unit, l.y + (BOX / 2) * l.unit];
-  const cells: [number, number, number][] = [];
-  for (let r = Math.floor(-cy / h) - 1; cy + r * h < l.height + h; r++) {
+  const cels: [number, number, number][] = [];
+  for (let r = Math.floor(-cy / h) - 1; cy + r * h < l.h + h; r++) {
     for (let c = -left; c < row - left; c++) {
       const x = cx + (c + 0.5) * w;
-      if (x > -w && x < l.width + w) cells.push([x, cy + (r + 0.5) * h, mod(start + r * row + c, bytes.length)]);
+      if (x > -w && x < l.w + w) cels.push([x, cy + (r + 0.5) * h, mod(str + r * row + c, byts.length)]);
     }
   }
-  const digits = w * 0.62;
-  ctx.font = `450 ${digits}px ${mono}`;
-  for (const [x, y, i] of cells) {
+  const digs = w * 0.62;
+  ctx.font = `450 ${digs}px ${mono}`;
+  for (const [x, y, i] of cels) {
     ctx.fillStyle = said[i] ? '#f00' : '#700';
-    ctx.fillText(bytes[i].toString(16).padStart(2, '0'), x, y + digits * 0.36);
+    ctx.fillText(byts[i].toString(16).padStart(2, '0'), x, y + digs * 0.36);
   }
-  const letter = w * 1.34;
-  ctx.font = `500 ${letter}px ${mono}`;
+  const ltr = w * 1.34;
+  ctx.font = `500 ${ltr}px ${mono}`;
   ctx.fillStyle = '#0f0';
-  for (const [x, y, i] of cells) if (said[i]) ctx.fillText(said[i], x, y + letter * 0.33);
+  for (const [x, y, i] of cels) if (said[i]) ctx.fillText(said[i], x, y + ltr * 0.33);
 
-  drawCopy(ctx, copy);
+  drcp(ctx, copy);
 }
 
-/** Each letter goes exactly where the browser put it, whatever the kerning and wrapping. */
-function drawCopy(ctx: CanvasRenderingContext2D, copy: HTMLElement) {
-  const origin = copy.closest('.hero')!.getBoundingClientRect();
-  const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
-  const range = document.createRange();
+function drcp(ctx: CanvasRenderingContext2D, copy: HTMLElement) {
+  const orig = copy.closest('.hero')!.getBoundingClientRect();
+  const walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+  const rng = document.createRange();
   ctx.textAlign = 'left';
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const style = getComputedStyle(node.parentElement!);
-    const [r] = style.color.match(/\d+/g)!.map(Number);
-    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const sty = getComputedStyle(node.parentElement!);
+    const [r] = sty.color.match(/\d+/g)!.map(Number);
+    ctx.font = `${sty.fontWeight} ${sty.fontSize} ${sty.fontFamily}`;
     ctx.fillStyle = `rgb(0 0 ${r})`;
     const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = ctx.measureText('x');
     for (let i = 0; i < node.nodeValue!.length; i++) {
       const c = node.nodeValue![i];
       if (!c.trim()) continue;
-      range.setStart(node, i);
-      range.setEnd(node, i + 1);
-      const box = range.getBoundingClientRect();
-      ctx.fillText(c, box.left - origin.left, box.top - origin.top + (box.height + up - down) / 2);
+      rng.setStart(node, i);
+      rng.setEnd(node, i + 1);
+      const box = rng.getBoundingClientRect();
+      ctx.fillText(c, box.left - orig.left, box.top - orig.top + (box.height + up - down) / 2);
     }
   }
 }
