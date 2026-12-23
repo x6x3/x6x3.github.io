@@ -1,0 +1,1 @@
+var e={el:null,segs:[]};export{e as t};
