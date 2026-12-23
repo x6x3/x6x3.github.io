@@ -1,9 +1,9 @@
 import { gsap } from '../motion/gsap';
 import { KEY } from '../content/machine';
 import { hex } from './model';
+import { name as nam, type Spot } from './solid';
 
 type Span = [number, number];
-type Spot = { x: number; y: number; k: number; tilt: number };
 export type Plan = { lean: Span; run: Span; fly: Span; flat?: Span; gone?: Span };
 
 export const far = () => innerHeight * 1.35;
@@ -22,12 +22,13 @@ const WAVE = 44;
 const HOLD = 0.62;
 const px = (n: number) => `${n.toFixed(2)}px`;
 
-export function slab(root: HTMLElement, plan: Plan, held: boolean) {
+export function slab(root: HTMLElement, plan: Plan, from: number, held: boolean) {
+  const sign = nam(root, plan, from, held, far());
   const home = root.querySelector<HTMLElement>('.sieve')!;
   const grid = home.querySelector<HTMLElement>('.bytes-grid')!;
   const cell = grid.querySelector<HTMLElement>('[data-byte]')!;
   const name = root.querySelector<HTMLElement>('.found-name')!;
-  const nums = [name.children[1], name.children[3]] as HTMLElement[];
+  const six = name.children[1];
   const base = box(home);
   const area = box(grid);
   const deck = held ? box(root.querySelector('.found')!).top : base.top;
@@ -41,8 +42,8 @@ export function slab(root: HTMLElement, plan: Plan, held: boolean) {
   const beat = long / (256 + WAVE);
   const met = plan.run[0] + KEY * beat;
 
-  const step = box(nums[0]).width;
-  const seat = { x: box(nums[0]).left - base.left + step * 2, y: box(nums[0]).top - deck + box(nums[0]).height / 2 };
+  const step = box(six).width;
+  const seat = { x: box(six).left - base.left + step * 2, y: box(six).top - deck + box(six).height / 2 };
   const word = box(cell.lastElementChild!);
   const tiny = word.width / (step * 2);
 
@@ -147,27 +148,6 @@ export function slab(root: HTMLElement, plan: Plan, held: boolean) {
     return { x: mix(now.x, mid.x + u, hold), y: mix(now.y, mid.y + v, hold), k: mix(now.k, tiny, hold), tilt: now.tilt * (1 - hold) };
   };
 
-  const fly = (at: Spot, seen: boolean, open: number, more: number) => {
-    nums.forEach((el, j) => {
-      el.style.visibility = seen ? '' : 'hidden';
-      if (!seen) return;
-      if (at.k === 1 && !at.tilt) {
-        el.style.transform = j && open < 1 ? `translateX(${px(-step * (1 - open))})` : '';
-        el.style.textShadow = '';
-        return;
-      }
-      const [hx, hy] = [seat.x + (j - 0.5) * step + j * step, seat.y];
-      const bend = Math.sin(at.tilt) / eye.far;
-      const [mx, my] = [at.x - eye.x, at.y - eye.y];
-      const cols = [at.k, 0, at.k * mx * bend, at.k * (Math.cos(at.tilt) + my * bend), at.x - hx, at.y - hy];
-      el.style.transform = `matrix(${cols.map((n) => n.toFixed(5))}) translateX(${px((j - 0.5) * step)})`;
-      const deep = step * 0.3 * more;
-      const dx = (-mx / eye.far) * deep;
-      const dy = (Math.sin(at.tilt) - my / eye.far) * deep;
-      el.style.textShadow = deep < 0.5 ? '' : Array.from({ length: 10 }, (_, n) => `${px((dx * (n + 1)) / 10)} ${px((dy * (n + 1)) / 10)} rgb(${[118, 121, 126].map((c) => Math.round(c * (1 - n * 0.06))).join(' ')})`).join();
-    });
-  };
-
   const now = { t: 0, hold: 0 };
   let mark = 0;
   let wait = false;
@@ -191,8 +171,7 @@ export function slab(root: HTMLElement, plan: Plan, held: boolean) {
     grid.style.opacity = gone ? `${(1 - gone) ** 3}` : '';
     view.style.display = next === 'lean' && gone < 1 ? '' : 'none';
     if (next === 'lean' && gone < 1) plot(at, t, pit * lean * (1 + gone), hold, gone, flat);
-    const land = part(t, plan.fly);
-    fly(land === 1 ? { x: seat.x, y: seat.y, k: 1, tilt: 0 } : path(t, at, tilt, hold), t > met && hold < 1, late(part(t, [plan.fly[1] + 0.1, plan.fly[1] + 0.36])), soft(1 - land) * part(t, [met, met + beat * 30]));
+    sign.show(t, path(t, at, tilt, hold), t > met && hold < 1);
   };
 
   const busy = () => !idle;
@@ -228,7 +207,7 @@ export function slab(root: HTMLElement, plan: Plan, held: boolean) {
       view.remove();
       delete home.dataset.slab;
       grid.style.transform = grid.style.opacity = '';
-      for (const el of nums) el.style.transform = el.style.textShadow = el.style.visibility = '';
+      sign.stop();
     },
   };
 }

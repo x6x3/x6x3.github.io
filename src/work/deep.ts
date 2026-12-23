@@ -67,6 +67,31 @@ export function room(cam: Cam, wide: number) {
 
 const gray = (n: number) => `rgb(${n.toFixed(0)} ${(n + 1).toFixed(0)} ${(n + 3).toFixed(0)})`;
 
+export type View = { x: number; y: number; w: number };
+
+const fore = ([x, y, z]: Spot): Spot => [x, y, Math.min(z, -EDGE)];
+const cut = (p: Spot, q: Spot) => {
+  const [d, e] = [-p[2] - EDGE, -q[2] - EDGE];
+  return p.map((n, k) => n + ((q[k] - n) * d) / (d - e)) as Spot;
+};
+const flat = ([x, y, z]: Spot) => [(x / -z) * EYE, (y / -z) * EYE];
+const edge = (p: Spot, q: Spot, wt: number) => {
+  const [a, b] = [-p[2] > EDGE, -q[2] > EDGE];
+  if (!a && !b) return [];
+  return [[...flat(a ? p : cut(p, q)), ...flat(b ? q : cut(p, q)), wt]];
+};
+
+export const pane = (cam: Cam, high: number, wt: number) => {
+  const box = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => (cam.eye[2] === TO[2]
+    ? [x / 2, (y * high) / 2, -EYE] as Spot
+    : seen([ROOM[0] + x / 2, ROOM[1] + (y * high) / 2, ROOM[2]], cam)));
+  return box.flatMap((p, i) => edge(p, box[(i + 1) % 4], wt));
+};
+
+const soft = (t: number) => t * t * (3 - 2 * t);
+
+export type Veil = { box: number[]; rch: number; way: number[] };
+
 export function bulk(path: string) {
   const el = document.createElement('canvas');
   const pen = el.getContext('2d')!;
@@ -78,28 +103,44 @@ export function bulk(path: string) {
     const out = [(b[1] - a[1]) / len, (a[0] - b[0]) / len, 0];
     return { a, b, out, lit: Math.max(0, out[0] * SUN[0] + out[1] * SUN[1]) };
   }));
-  el.className = 'cover deep';
+  el.className = 'deep';
   el.ariaHidden = 'true';
 
-  const fore = ([x, y, z]: Spot): Spot => [x, y, Math.min(z, -EDGE)];
   const trim = (list: Spot[]) => list.flatMap((p, i) => {
     const q = list[(i + 1) % list.length];
-    const [d, e] = [-p[2] - EDGE, -q[2] - EDGE];
-    const cut = d * e < 0 ? [p.map((n, k) => n + ((q[k] - n) * d) / (d - e)) as Spot] : [];
-    return d >= 0 ? [p, ...cut] : cut;
+    const [a, b] = [-p[2] > EDGE, -q[2] > EDGE];
+    return [...(a ? [p] : []), ...(a !== b ? [cut(p, q)] : [])];
   });
 
   return {
     el,
-    draw(cam: Cam) {
+    segs(cam: Cam) {
+      if (cam.eye[2] <= -SLAB) return [];
+      return subs.flatMap((sub) => {
+        const [top, low] = [0, -SLAB].map((z) => sub.map((p) => seen([...p, z], cam)));
+        return sub.flatMap((_, i) => {
+          const k = (i + 1) % sub.length;
+          return [...edge(top[i], top[k], 1), ...edge(low[i], low[k], 1), ...edge(top[i], low[i], 1)];
+        });
+      });
+    },
+    draw(cam: Cam, { x: cx, y: cy, w: wd }: View, veil: Veil | null) {
       const { width: w, height: h } = el;
-      const shot = ([x, y, z]: Spot) => [w / 2 + (x / -z) * EYE * w, h / 2 + (y / -z) * EYE * w];
+      const shot = (p: Spot) => flat(p).map((n, i) => n * wd + (i ? cy : cx));
       const line = (list: Spot[]) => {
         trim(list).map(shot).forEach(([x, y], i) => (i ? pen.lineTo(x, y) : pen.moveTo(x, y)));
         pen.closePath();
       };
+      const lim = (at: Cam) => {
+        const all = subs.flatMap((sub) => sub.flatMap((p) => [0, -SLAB].map((z) => shot(fore(seen([...p, z], at))))));
+        const [xs, ys] = [0, 1].map((i) => all.map((p) => p[i]));
+        const { box } = veil!;
+        const [dx, dy] = [Math.max(Math.min(...xs) - box[2], box[0] - Math.max(...xs), 0), Math.max(Math.min(...ys) - box[3], box[1] - Math.max(...ys), 0)];
+        return Math.hypot(dx, dy);
+      };
       if (!bare) pen.clearRect(0, 0, w, h);
       bare = cam.eye[2] <= -SLAB;
+      el.style.visibility = bare ? 'hidden' : '';
       if (bare) return;
       side
         .filter(({ a, out }) => out[0] * (cam.eye[0] - a[0]) + out[1] * (cam.eye[1] - a[1]) > 0)
@@ -127,15 +168,32 @@ export function bulk(path: string) {
           pen.fill();
           pen.stroke();
         });
-      if (cam.eye[2] <= 0) return;
-      pen.beginPath();
-      for (const sub of subs) line(sub.map((p) => seen([...p, 0], cam)));
-      const [[x, y], [u, v]] = [subs[0][0], subs[1][5]].map((p) => shot(fore(seen([...p, 0], cam))));
-      const face = pen.createLinearGradient(x, y, u, v);
-      face.addColorStop(0, '#fdfdfc');
-      face.addColorStop(1, '#e2e2e1');
-      pen.fillStyle = face;
-      pen.fill();
+      if (cam.eye[2] > 0) {
+        pen.beginPath();
+        for (const sub of subs) line(sub.map((p) => seen([...p, 0], cam)));
+        const [[x, y], [u, v]] = [subs[0][0], subs[1][5]].map((p) => shot(fore(seen([...p, 0], cam))));
+        const face = pen.createLinearGradient(x, y, u, v);
+        face.addColorStop(0, '#fdfdfc');
+        face.addColorStop(1, '#e2e2e1');
+        pen.fillStyle = face;
+        pen.fill();
+      }
+      if (!veil) return;
+      const { box, rch, way } = veil;
+      const need = 1 - Math.min(1, lim(cam) / Math.min(rch, lim(look(0, 1))));
+      if (need <= 0) return;
+      const from = Math.max(...[0, 2].flatMap((i) => [1, 3].map((j) => box[i] * way[0] + box[j] * way[1]))) + rch * 0.06;
+      const tint = (rule: GlobalCompositeOperation, near: number, long: number, hue: string) => {
+        const [p, q] = [from + near * rch, from + (near + long) * rch];
+        const fade = pen.createLinearGradient(way[0] * p, way[1] * p, way[0] * q, way[1] * q);
+        for (let i = 0; i <= 8; i++) fade.addColorStop(i / 8, `rgb(${hue} / ${need * (1 - soft(i / 8))})`);
+        pen.globalCompositeOperation = rule;
+        pen.fillStyle = fade;
+        pen.fillRect(0, 0, w, h);
+        pen.globalCompositeOperation = 'source-over';
+      };
+      tint('source-atop', 0.1, 0.94, '9 10 11');
+      tint('destination-out', -0.05, 0.16, '0 0 0');
     },
   };
 }

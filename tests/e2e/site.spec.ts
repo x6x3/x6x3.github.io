@@ -187,3 +187,14 @@ test('an unknown address leads back home', async ({ page }) => {
   await page.getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ali Al-Sharif');
 });
+
+test('the mark goes to the first screen without loading the page again', async ({ page }) => {
+  await page.goto('/#work');
+  await page.evaluate(() => { document.title = 'same'; });
+  await page.evaluate(() => scrollBy(0, 600));
+  await page.evaluate(() => scrollBy(0, -200));
+  await page.locator('.site-header a').first().click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(page).toHaveTitle('same');
+  expect(new URL(page.url()).hash).toBe('');
+});

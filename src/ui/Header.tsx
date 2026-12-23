@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { hndl, lnks } from '../content/public';
 import { GBar, Grp, GLnk } from '../glass';
 import { WAVE } from '../mark/geometry';
@@ -13,6 +13,13 @@ const scts = [
   { id: 'work', lab: 'Work', covs: ['work'] },
 ];
 const ord = scts.flatMap(({ covs: cvrs }) => cvrs);
+
+function home(e: MouseEvent) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if (location.hash) history.pushState(null, '', location.pathname);
+  scrollTo(0, 0);
+}
 
 export function Head({ work }: { work: boolean }) {
   const ref = useRef<HTMLElement>(null);
@@ -31,6 +38,7 @@ export function Head({ work }: { work: boolean }) {
           sm
           href="/"
           aria-label={`${hndl}, home`}
+          onClick={home}
           onPointerEnter={(e) => e.pointerType === 'mouse' && wave()}
           onFocus={(e) => e.target.matches(':focus-visible') && wave()}
         >

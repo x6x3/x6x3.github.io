@@ -268,29 +268,12 @@ function walk(tl: Tl, flrs: HTMLElement[], lane: number, t: number, beat: number
 
 function hit(tl: Tl, part: HTMLElement, t: number) {
   const fly = part.querySelector<HTMLElement>('.found')!;
-  const name = fly.querySelector<HTMLElement>('.found-name')!;
-  const [mark, six, gap, gl3] = [...name.children] as HTMLElement[];
-  const [ltr, x] = [...gap.children];
-  const digs = [six, gl3];
-  const adv = box(six).width;
-
-  const off = adv * 0.5;
-  tl.fromTo(name, { x: adv * 0.5 + off }, { x: off, duration: 0.26, ease: 'power3.inOut' }, t + 0.5);
-  tl.to(name, { x: 0, duration: 0.42, ease: 'sine.inOut' }, t + 1.2);
-  tl.fromTo(mark, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.14, ease: 'power2.out' }, t + 0.36);
-  const code = [mark, ...digs];
-  tl.to(code, { opacity: 0.5, duration: 0.14 }, t + 0.62);
-  fade(tl, ltr, 0, 1, t + 0.68, 0.1);
   tl.from(fly.querySelector('.found-line'), { opacity: 0, y: 12, duration: 0.14 }, t + 0.7);
-  fade(tl, ltr, 1, 0, t + 1, 0.08);
-  tl.to(code, { opacity: 1, duration: 0.14 }, t + 1.02);
-  fade(tl, x, 0, 1, t + 1.07, 0.1);
-  gsap.set([ltr, x], { opacity: 0 });
-  act(tl, mark, clmb, t + 1.14, 0.52);
+  act(tl, fly.querySelector('.found-mark')!, clmb, t + 1.14, 0.52);
 }
 
-function test(part: HTMLElement, plan: Plan, held: boolean) {
-  const deck = slab(part, plan, held);
+function test(part: HTMLElement, plan: Plan, from: number, held: boolean) {
+  const deck = slab(part, plan, from, held);
   let last: number | null | undefined;
   const say = (byte: number | null) => {
     if (byte !== last) part.dispatchEvent(new CustomEvent('test', { detail: (last = byte) }));
@@ -336,7 +319,7 @@ export function read(root: HTMLElement, pin: boolean) {
       const go = Math.max(run * 0.42, (away - (0.86 - from) * innerHeight) / unit);
       const seen = (from * innerHeight + area.height * 0.15 - 90) / unit;
       const plan: Plan = { lean: [0.04, 0.34], run: [0.14, run], fly: [Math.min(go, Math.max(seen, run * 0.42)), go + 0.5], flat: [run, run + 0.32] };
-      const deal = test(thrd, plan, false);
+      const deal = test(thrd, plan, go + 0.1, false);
       hit(c, thrd, go + 0.1);
       const long = Math.max(c.duration(), run + 0.34);
       c.set({}, {}, long);
@@ -379,7 +362,7 @@ export function read(root: HTMLElement, pin: boolean) {
 
     const c = psd();
     const plan: Plan = { lean: [0.08, 0.42], run: [0.16, 1.24], fly: [1.24, 1.98], gone: [1.26, 1.78] };
-    const bits = test(thrd, plan, true);
+    const bits = test(thrd, plan, 1.58, true);
     hit(c, thrd, 1.58);
     c.set({}, {}, plyd.tool);
     drv(c, thrd, HELD, (p) => bits.show(p * plyd.tool));

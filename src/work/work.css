@@ -289,7 +289,19 @@
 }
 
 .deep {
-  background: none;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+
+.stage[data-live] .views {
+  position: relative;
+  z-index: 2;
 }
 
 .stage[data-live] picture:first-child {

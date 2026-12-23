@@ -1,11 +1,14 @@
 import {
   BufferAttribute, BufferGeometry, Camera, DoubleSide, Group, LinearSRGBColorSpace, Matrix3, Mesh, NoBlending, ShaderMaterial, Vector2, Vector3,
-  Vector4, WebGLRenderer,
+  Vector4, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { STRK, WAVE, type Pnt } from '../mark/geometry';
 
 export const BOXS = 24;
 export const EDGE = 4;
+export const SEGS = 48;
+const CELL = 8;
+const RIM = 3;
 
 const TOP = 50;
 const FOOT = 24;
@@ -17,6 +20,7 @@ const { head, hub, limb } = WAVE;
 
 const shp = `
 #define BOXS ${BOXS}
+#define SEGS ${SEGS}
 uniform vec4 uBox[BOXS];
 uniform int uCnt;
 
@@ -32,6 +36,8 @@ uniform mat3 spin;
 uniform float rise;
 uniform float land;
 uniform float slew;
+uniform int uNum;
+uniform vec4 uMid;
 
 #ifdef LAND
 #define END(y) true
@@ -110,7 +116,9 @@ void main() {
 }
 #else
 flat varying vec4 vlv[BOXS / 4];
+flat varying float core;
 void main() {
+  core = uNum > 0 ? fld(uMid.xy) : 0.0;
   for (int i = 0; i < BOXS; i++) vlv[i / 4][i % 4] = i < uCnt ? fld(uBox[i].xy) : 0.0;
   gl_Position = vec4(position, 1.0);
 }
@@ -126,13 +134,34 @@ uniform float uEnt;
 uniform vec2 uGth;
 uniform vec3 uPrs;
 
-uniform vec4 uPn;
 uniform float calm;
+uniform sampler2D uMap;
+uniform vec2 uGrd;
+uniform vec4 uSeg[SEGS];
+uniform float uWt[SEGS];
 #ifdef LAND
 varying vec2 flt;
 varying vec3 spot;
 #else
 flat varying vec4 vlv[BOXS / 4];
+flat varying float core;
+
+float tap(vec2 at) {
+  return dot(texture2D(uMap, at / uGrd).rg, vec2(1024.0, 4.0));
+}
+
+float rim(vec2 p) {
+  p = vec2(p.x, uSz.y - p.y) / ${num(CELL)} + ${num(RIM - 0.5)};
+  vec2 f = fract(p), i = p - f + 0.5;
+  vec2 a = f * f, b = a * f;
+  vec2 w0 = (1.0 - 3.0 * f + 3.0 * a - b) / 6.0, w1 = (4.0 - 6.0 * a + 3.0 * b) / 6.0, w3 = b / 6.0;
+  vec2 w2 = 1.0 - w0 - w1 - w3;
+  vec2 g0 = w0 + w1, g1 = w2 + w3;
+  vec2 lo = i - 1.0 + w1 / g0, hi = i + 1.0 + w3 / g1;
+  return mix(
+    mix(tap(hi), tap(vec2(lo.x, hi.y)), g0.x),
+    mix(tap(vec2(hi.x, lo.y)), tap(lo), g0.x), g0.y);
+}
 #endif
 
 const vec2 LIT = vec2(0.53, 0.85);
@@ -182,7 +211,23 @@ void main() {
 #endif
     room *= smoothstep(8.0, min(64.0, 24.0 + b.y), rnbx(at, b + 8.0, 8.0));
   }
-  if (uPn.z > 0.0) room *= smoothstep(0.0, min(56.0, 0.2 * uPn.z), rnbx(px - uPn.xy, uPn.zw, 14.0));
+#ifndef LAND
+  if (uNum > 0) {
+    float d = rim(px), far = uMid.z;
+    float hug = 1.0 - smoothstep(0.2 * far, far, d);
+    vec2 q = (px - uMid.xy) / far;
+    d += far * 0.06 * smoothstep(0.04, 0.5, d / far) * (sin(q.x * 3.1 + q.y * 1.3 + 0.8) + sin(q.y * 4.3 - q.x * 1.9) + 0.7 * sin(q.x * 6.1 + q.y * 2.7 + 2.0));
+    h = mix(h, core + d / uPtc.y, hug * calm);
+    float dark = rim(px - vec2(0.08, 0.12) * far);
+    float deep = 1e4, seen = uWt[uNum - 1];
+    for (int i = uNum - 4; i < uNum; i++) {
+      vec2 e = uSeg[i].zw - uSeg[i].xy, a = px - uSeg[i].xy;
+      deep = min(deep, (e.x * a.y - e.y * a.x) / length(e));
+    }
+    room *= 1.0 - smoothstep(-2.0, 26.0, deep) * smoothstep(0.0, 0.02, seen);
+    room *= smoothstep(-0.02, 0.15, d / far) * mix(1.0, smoothstep(0.0, 0.3, dark / far), 0.8);
+  }
+#endif
   vec2 slp = vec2(dFdx(h), -dFdy(h)) * uRt;
   float g = max(length(slp), 1e-5);
   float lvl = floor(h + 0.5);
@@ -222,6 +267,26 @@ void main() {
   gl_FragColor = vec4(vec3(0.93, 0.95, 0.98) * a, a);
 }`;
 
+const dist = `
+uniform vec4 uSeg[${SEGS}];
+uniform float uWt[${SEGS}];
+uniform int uNum;
+uniform vec2 uSz;
+
+void main() {
+  vec2 p = (gl_FragCoord.xy - ${num(RIM)}) * ${num(CELL)};
+  p.y = uSz.y - p.y;
+  float sum = 0.0;
+  for (int i = 0; i < ${SEGS}; i++) {
+    if (i >= uNum) break;
+    vec2 u = p - uSeg[i].xy, v = p - uSeg[i].zw;
+    float a = length(u), b = length(v);
+    sum += uWt[i] * distance(u, v) * (a + b) / max(a * b * (a * b + dot(u, v)), 1e-3);
+  }
+  float d = clamp(sqrt(2.0 / max(sum, 1e-9)) / 1024.0, 0.0, 0.9999) * 255.0;
+  gl_FragColor = vec4(floor(d) / 255.0, fract(d), 0.0, 1.0);
+}`;
+
 const atts: WebGLContextAttributes = {
   alpha: true, premultipliedAlpha: true, antialias: false, depth: true, stencil: false,
   powerPreference: 'low-power', failIfMajorPerformanceCaveat: true,
@@ -256,6 +321,7 @@ export function cont(cnv: HTMLCanvasElement, prbf: boolean) {
   rndr.outputColorSpace = LinearSRGBColorSpace;
   rndr.setClearColor(0, 0);
 
+  const map = new WebGLRenderTarget(1, 1, { depthBuffer: false });
   const unis = {
     uBox: { value: Array.from({ length: BOXS }, () => new Vector4()) },
     uCnt: { value: 0 },
@@ -272,7 +338,12 @@ export function cont(cnv: HTMLCanvasElement, prbf: boolean) {
     uEnt: { value: 1 },
     uTm: { value: 0 },
     uPrs: { value: new Vector3() },
-    uPn: { value: new Vector4() },
+    uSeg: { value: Array.from({ length: SEGS }, () => new Vector4()) },
+    uWt: { value: new Array<number>(SEGS).fill(0) },
+    uNum: { value: 0 },
+    uMid: { value: new Vector4() },
+    uGrd: { value: new Vector2(1, 1) },
+    uMap: { value: map.texture },
     eye: { value: new Vector3(0, 0, 1) },
     spin: { value: new Matrix3() },
     rise: { value: 0 },
@@ -286,6 +357,9 @@ export function cont(cnv: HTMLCanvasElement, prbf: boolean) {
   const soil = new ShaderMaterial({
     uniforms: unis, vertexShader: vert, fragmentShader: frag, blending: NoBlending, side: DoubleSide, defines: { LAND: 1 },
   });
+  const dst = new ShaderMaterial({
+    uniforms: unis, vertexShader: 'void main() { gl_Position = vec4(position, 1.0); }', fragmentShader: dist, blending: NoBlending, depthTest: false, depthWrite: false,
+  });
   const geo = new BufferGeometry();
   geo.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const mesh = new Mesh(geo, mat);
@@ -295,6 +369,8 @@ export function cont(cnv: HTMLCanvasElement, prbf: boolean) {
   const both = new Group();
   both.add(mesh, hill);
   const cam = new Camera();
+  const form = new Mesh(geo, dst);
+  form.frustumCulled = false;
 
   return {
     unis,
@@ -303,13 +379,22 @@ export function cont(cnv: HTMLCanvasElement, prbf: boolean) {
       rndr.setSize(w, h, false);
       unis.uSz.value.set(w, h);
       unis.uRt.value = rat;
+      unis.uGrd.value.set(Math.ceil(w / CELL) + 2 * RIM, Math.ceil(h / CELL) + 2 * RIM);
+      map.setSize(unis.uGrd.value.x, unis.uGrd.value.y);
     },
     rdy: async () => {
-      if (ctx.getExtension('KHR_parallel_shader_compile')) await rndr.compileAsync(both, cam);
+      if (ctx.getExtension('KHR_parallel_shader_compile')) {
+        await Promise.all([rndr.compileAsync(both, cam), rndr.compileAsync(form, cam)]);
+      }
     },
     draw(flat: boolean) {
       mesh.visible = flat;
       hill.visible = !flat;
+      if (flat && unis.uNum.value) {
+        rndr.setRenderTarget(map);
+        rndr.render(form, cam);
+        rndr.setRenderTarget(null);
+      }
       rndr.render(both, cam);
     },
     dsps() {
@@ -317,6 +402,8 @@ export function cont(cnv: HTMLCanvasElement, prbf: boolean) {
       mat.dispose();
       hill.geometry.dispose();
       soil.dispose();
+      dst.dispose();
+      map.dispose();
       rndr.dispose();
       if (!ctx.isContextLost()) rndr.forceContextLoss();
     },

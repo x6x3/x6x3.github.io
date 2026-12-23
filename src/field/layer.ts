@@ -1,5 +1,6 @@
 import { STRK } from '../mark/geometry';
-import { BOXS, cont, EDGE, type Cont } from './contours';
+import { cast } from './cast';
+import { BOXS, cont, EDGE, SEGS, type Cont } from './contours';
 import { meas, type Page } from './measure';
 
 const DRFT = 3400;
@@ -70,9 +71,19 @@ export function mntl(root: HTMLElement, rest: boolean) {
       u.uBox.value[cnt++].set(x, y, w, h);
     }
     u.uCnt.value = cnt;
-    const pane = page.pans.map((at) => at()).find((r) => r.width && r.bottom > -60 && r.top < hght + 60);
-    if (pane) u.uPn.value.set((pane.left + pane.right) / 2, (pane.top + pane.bottom) / 2, pane.width / 2, pane.height / 2);
-    else u.uPn.value.set(0, 0, 0, 0);
+    const pane = cast.el?.getBoundingClientRect();
+    const by = pane?.width ?? 0;
+    const span = Math.min(by * 0.6, 460);
+    u.uNum.value = 0;
+    if (pane && !rest && pane.bottom > -span && pane.top < hght + span) {
+      const [x, y] = [(pane.left + pane.right) / 2, (pane.top + pane.bottom) / 2];
+      u.uNum.value = Math.min(SEGS, cast.segs.length);
+      u.uMid.value.set(x, y, span, by);
+      cast.segs.slice(0, SEGS).forEach(([x0, y0, x1, y1, wt], i) => {
+        u.uSeg.value[i].set(x + x0 * by, y + y0 * by, x + x1 * by, y + y1 * by);
+        u.uWt.value[i] = wt;
+      });
+    }
     u.uVw.value = view;
     u.uRms.value.set(abt - top, code - top, work - top);
     u.uEnt.value = rest ? 1 : unit((1.6 * esd) / hero);
@@ -180,8 +191,9 @@ export function mntl(root: HTMLElement, rest: boolean) {
     if (!raf && rdy && !document.hidden) raf = requestAnimationFrame(frm);
   }
   const stir = () => {
-    if (!raf) stal = true;
-    strd = performance.now();
+    const now = performance.now();
+    if (!raf && now - strd > 500) stal = true;
+    strd = now;
     wake();
   };
   const redo = () => {

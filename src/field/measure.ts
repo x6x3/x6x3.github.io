@@ -60,8 +60,6 @@ export function meas(rest: boolean) {
     }
   }
 
-  const pans = rest ? [] : [...document.querySelectorAll('.stage .frame')].map((el) => () => el.getBoundingClientRect());
-
   const h = document.body.getBoundingClientRect().height;
   const strt = (sel: string) => {
     const box = find(sel);
@@ -73,7 +71,6 @@ export function meas(rest: boolean) {
   const slot = find('[data-gather]');
   return {
     boxs,
-    pans,
     height: h,
     hero: find('.hero')?.height ?? innerHeight,
     abt,

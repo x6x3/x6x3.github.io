@@ -1,11 +1,14 @@
 import { gsap } from '../motion/gsap';
 import { foll } from '../motion/scroll';
-import { look, room, bulk } from './deep';
+import { cast } from '../field/cast';
+import { bulk, look, pane, room, type Veil } from './deep';
 import { wait, rows } from './rows';
 
 const HRT = [0.5, 219.5 / 664];
 const HALF = 6.5;
 const OPEN = 0.37;
+const MOST = 5.6e6;
+const SLNT = [0.96, -0.28];
 
 const clip = (n: number) => Math.min(1, Math.max(0, n));
 
@@ -30,6 +33,8 @@ export function stg(el: HTMLElement) {
   const zoom = pics.map(spot);
   const mark = chip && el.dataset.mark ? bulk(el.dataset.mark) : null;
   const cam = { side: 0, go: 0 };
+  const view = { x: 0, y: 0, w: 0 };
+  let veil: Veil | null = null;
   const undo: (() => void)[] = [];
   let line = -1;
   let wide = 0;
@@ -38,9 +43,11 @@ export function stg(el: HTMLElement) {
     if (!mark || !wide) return;
     const at = look(cam.go, cam.side);
     const [pic] = pics;
-    mark.draw(at);
+    mark.draw(at, view, veil);
+    const seen = clip((cam.go - 0.14) / 0.4) ** 1.1;
+    cast.segs = [...mark.segs(at), ...pane(at, box.clientHeight / wide, seen ** 2)];
     pic.style.transform = cam.go === 1 ? '' : room(at, wide);
-    pic.style.opacity = `${clip((cam.go - 0.14) / 0.4) ** 1.1}`;
+    pic.style.opacity = `${seen}`;
   };
   const tell = (now: number) => {
     if (now === line) return;
@@ -53,15 +60,30 @@ export function stg(el: HTMLElement) {
   const all = gsap.context(() => {
     time.set({}, {}, 1);
     if (mark) {
-      pics[0].after(mark.el);
+      const scn = box.parentElement!;
+      scn.append(mark.el);
       const size = new ResizeObserver(() => {
-        const dpr = Math.min(2, devicePixelRatio);
-        wide = box.clientWidth;
-        mark.el.width = wide * dpr;
-        mark.el.height = box.clientHeight * dpr;
+        const [r, s] = [box, scn].map((one) => one.getBoundingClientRect());
+        const full = document.documentElement.clientWidth;
+        mark.el.style.left = `${-s.left}px`;
+        mark.el.style.width = `${full}px`;
+        const high = mark.el.clientHeight;
+        const dpr = Math.min(2, devicePixelRatio, Math.sqrt(MOST / (full * high)));
+        wide = r.width;
+        mark.el.width = Math.round(full * dpr);
+        mark.el.height = Math.round(high * dpr);
+        const note = find('.views')[0].getBoundingClientRect();
+        const side = note.right <= r.left;
+        veil = {
+          box: [note.left, note.top - s.top, note.right, note.bottom - s.top].map((n) => n * dpr),
+          rch: (side ? 0.3 * r.width + 60 : 0.9 * r.height) * dpr,
+          way: side ? SLNT : [0, -1],
+        };
+        Object.assign(view, { x: (r.left + r.width / 2) * dpr, y: (r.top - s.top + r.height / 2) * dpr, w: wide * dpr });
         draw();
       });
       size.observe(box);
+      size.observe(scn);
       undo.push(() => {
         size.disconnect();
         mark.el.remove();
@@ -130,6 +152,13 @@ export function stg(el: HTMLElement) {
         time.to(wipe, { at: 100 + HALF, duration: 0.17, ease: 'sine.inOut', onUpdate: move }, from);
       }
     });
+  });
+
+  const high = Number(pics[0].querySelector('img')!.getAttribute('height')) / Number(pics[0].querySelector('img')!.getAttribute('width')) / 2;
+  cast.el = box;
+  cast.segs = [[-0.5, -high, 0.5, -high, 1], [0.5, -high, 0.5, high, 1], [0.5, high, -0.5, high, 1], [-0.5, high, -0.5, -high, 1]];
+  undo.push(() => {
+    if (cast.el === box) cast.el = null;
   });
 
   undo.push(

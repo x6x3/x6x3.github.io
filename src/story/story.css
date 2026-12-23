@@ -565,8 +565,14 @@
   color: var(--head);
 }
 
+.solid {
+  position: absolute;
+  pointer-events: none;
+}
+
 .found {
   --size: min(28.5vw, var(--scrn) * 0.34, 19rem);
+  position: relative;
   padding-top: 32px;
   color: var(--head);
 }

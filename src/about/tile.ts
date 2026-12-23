@@ -1,7 +1,9 @@
-import type { Read } from './tool';
+import type { Byte } from './view';
 
-export type Hole = { x: number; y: number; r: number } | null;
-type Tile = { char: string; bits: string; x: number; wide: number; home: number; row: number; t: number };
+export type Hole = { x: number; y: number; r: number };
+type Tile = { char: string; bits: string; x: number; wide: number; home: number; row: number; t: number; away: boolean; got: boolean };
+export type Word = { from: number; to: number; row: number };
+export type Glyf = { x: number; home: number; mid: number; base: number; char: string; bits: string; one: string };
 type Row = { top: number; base: number; from: number; to: number; box: number; low: number; sign: string };
 
 const PAD = 12;
@@ -29,6 +31,9 @@ export function tile(root: HTMLElement) {
   let list: Tile[] = [];
   let rows: Row[] = [];
   let ends: number[] = [];
+  let wrds: Word[] = [];
+  let byts: Byte[] = [];
+  let frst: number[] = [];
   let boxs: { x: number; y: number; w: number; h: number }[] = [];
   let sans = '';
   let mono = '';
@@ -50,7 +55,7 @@ export function tile(root: HTMLElement) {
     const m = pen.measureText('Hg');
     const [up, down] = [m.fontBoundingBoxAscent, m.fontBoundingBoxDescent];
     const old = list;
-    [list, rows, ends] = [[], [], []];
+    [list, rows, ends, wrds] = [[], [], [], []];
     const span = document.createRange();
     boxs = page.map((p, box) => {
       const node = p.firstChild as Text;
@@ -64,6 +69,7 @@ export function tile(root: HTMLElement) {
         const step = Math.max(span / word.length, size * 0.37);
         word.forEach((one, i) => (one.home = a.x + span / 2 + (i + 0.5 - word.length / 2) * step));
         ends.push(list.length);
+        wrds.push({ from: list.length - word.length, to: list.length, row: a.row });
         word = [];
       };
       for (const char of node.data) {
@@ -76,7 +82,7 @@ export function tile(root: HTMLElement) {
           top = r.top - home.top;
           rows.push({ top: top + r.height / 2 - line / 2, base: top + (r.height + up - down) / 2, from: list.length, to: 0, box, low: 0, sign: '' });
         }
-        const one = { char, bits: code(char), x: r.left - home.left, wide: r.width, home: 0, row: rows.length - 1, t: old[list.length]?.t ?? 0 };
+        const one = { char, bits: code(char), x: r.left - home.left, wide: r.width, home: 0, row: rows.length - 1, t: old[list.length]?.t ?? 0, away: false, got: false };
         list.push(one);
         rows[rows.length - 1].to = list.length;
         if (!gap) word.push(one);
@@ -86,6 +92,12 @@ export function tile(root: HTMLElement) {
       return { x: r.left - home.left, y: r.top - home.top, w: r.width, h: r.height };
     });
     rows.forEach((row, i) => (row.low = rows[i + 1]?.box === row.box ? rows[i + 1].top : row.top + line));
+    [byts, frst] = [[], []];
+    list.forEach(({ char, row }, i) => {
+      if (i && rows[row].box !== rows[list[i - 1].row].box) byts.push({ hex: '0a', char: ' ', i });
+      frst.push(byts.length);
+      byte.encode(char).forEach((n, k) => byts.push({ hex: n.toString(16).padStart(2, '0'), char: k ? ' ' : char, i }));
+    });
     const k = Math.min(3, devicePixelRatio || 1);
     el.width = Math.round((wide + 2 * PAD) * k);
     el.height = Math.round((high + 2 * PAD) * k);
@@ -105,17 +117,17 @@ export function tile(root: HTMLElement) {
     pen.restore();
   };
 
-  const draw = (row: Row, edge: number, lead: number, hole: Hole) => {
+  const draw = (row: Row, edge: number, lead: number, hole: Hole[]) => {
     pen.clearRect(-PAD, row.top, wide + 2 * PAD, line);
     const cap = size * 0.7;
     const mid = row.base - cap / 2;
     const half = size * 0.46;
     for (let i = row.from; i < row.to; i++) {
-      const { char, bits, x, wide: w, home, t } = list[i];
-      if (char === ' ' || (t === 1 && i < last)) continue;
+      const { char, bits, x, wide: w, home, t, away } = list[i];
+      if (char === ' ' || away || (t === 1 && i < last)) continue;
       const near = lead * soft(clip(1 - (i - edge) / LEAD));
       let fade = 1;
-      if (hole) fade = soft(clip((Math.hypot((home - hole.x) * 0.92, mid - hole.y) / hole.r - 1) * 3));
+      for (const one of hole) fade *= soft(clip((Math.hypot((home - one.x) * 0.92, mid - one.y) / one.r - 1) * 3));
       if (t < 1) {
         const u = clip(t / TURN);
         const v = soft(clip((t - TURN) / (1 - TURN)));
@@ -165,7 +177,10 @@ export function tile(root: HTMLElement) {
     read,
     size: () => ({ wide, high, all: list.length }),
     snap(at: number) {
-      list.forEach((one, i) => (one.t = +(i < at)));
+      list.forEach((one, i) => {
+        one.t = +(i < at);
+        one.away = one.got = false;
+      });
       rows.forEach((row) => (row.sign = ''));
     },
     rch(y: number) {
@@ -180,45 +195,50 @@ export function tile(root: HTMLElement) {
       const row = rows[one.row];
       return { x: clip((one.x + one.wide) / wide), y: (row.top + row.low) / 2, row: one.row };
     },
-    wrds: (at: number) => ends.filter((n) => n <= at).length,
-    sign(at: number): Read & { char: string } {
-      const head = Math.min(list.length, Math.ceil(at)) - 1;
-      let i = head;
-      while (i > 0 && (list[i].t < TURN || !/[\p{L}\p{N}]/u.test(list[i].char))) i--;
-      if (list[Math.max(0, i)].t < TURN) i = Math.min(head, 0);
-      const { char, bits, t } = list[Math.max(0, i)];
-      const n = bits.length / 8;
-      const u = i < 0 ? 0 : clip(t / TURN);
-      const k = Math.min(n - 1, (u * n) | 0);
-      return { bits: bits.slice(k * 8, k * 8 + 8), seen: Math.round((u * n - k) * 8), char: u === 1 ? char : '' };
+    wrds: () => wrds,
+    byts: () => byts,
+    byte: (i: number) => frst[Math.min(frst.length - 1, Math.max(0, i))] ?? 0,
+    font: () => ({ sans, size, line }),
+    get: (i: number) => list[i],
+    got: (i: number) => (list[i].got ? 1 : list[i].t),
+    glyf: ({ from, to }: Word): Glyf[] => list.slice(from, to).map(({ x, wide: w, home, char, bits, row }, j) => {
+      const { base } = rows[row];
+      return { x: x + w / 2, home, base, mid: base - size * 0.35, char, bits, one: bits[(from + j) % bits.length] };
+    }),
+    lift({ from, to }: Word) {
+      for (let i = from; i < to; i++) if (list[i].t < 1) [list[i].away, list[i].t] = [true, 0];
+    },
+    land(i: number) {
+      [list[i].away, list[i].t] = [false, 1];
     },
     step(edge: number, past: number, sure: number, dt: number) {
       const rate = dt / TIME;
       let live = false;
       list.forEach((one, i) => {
-        if (i < sure) one.t = 1;
+        if (i < sure) [one.t, one.away] = [1, false];
+        else if (one.away) return;
         else if (i < edge) one.t = Math.min(1, one.t + rate * (i >= past ? clip((edge - i) / (edge - past)) : 1));
         else one.t = Math.max(0, one.t - rate);
         if (one.t > 0 && one.t < 1) live = true;
       });
       return live;
     },
-    show(edge: number, lead: number, hole: Hole) {
+    show(edge: number, lead: number, hole: Hole[]) {
       mask();
       rows.forEach((row) => {
         let live = false;
         let sum = 0;
         for (let k = row.from; k < row.to; k++) {
-          const { t } = list[k];
-          sum += t;
+          const { t, away } = list[k];
+          sum += away ? 0.01 * (k + 1) : t;
           if (t > 0 && t < 1) live = true;
         }
-        const near = hole && Math.abs((row.top + row.low) / 2 - hole.y) < hole.r * 1.5 + line;
+        const near = hole.filter((one) => Math.abs((row.top + row.low) / 2 - one.y) < one.r * 1.5 + line);
         const ours = edge > row.from - LEAD && edge < row.to + 1;
-        const sign = `${sum}|${Math.max(row.from, Math.min(row.to, last))}|${ours ? `${edge.toFixed(1)} ${lead.toFixed(2)}` : ''}|${near ? `${hole.x.toFixed(1)} ${hole.y.toFixed(1)}` : ''}`;
+        const sign = `${sum}|${Math.max(row.from, Math.min(row.to, last))}|${ours ? `${edge.toFixed(1)} ${lead.toFixed(2)}` : ''}|${near.map((one) => `${one.x.toFixed(1)} ${one.y.toFixed(1)}`).join()}`;
         if (!live && sign === row.sign) return;
         row.sign = live ? '' : sign;
-        draw(row, edge, lead, near ? hole : null);
+        draw(row, edge, lead, near);
       });
     },
     stop() {

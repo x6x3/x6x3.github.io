@@ -273,12 +273,27 @@
   position: sticky;
   top: calc(76vh + 1em);
   display: block;
-  width: calc(var(--size) * 290 / 256);
+  width: calc(var(--size) * 360 / 256);
   height: var(--size);
+}
+
+.watch svg {
+  display: block;
+  margin-left: calc(var(--size) / 4);
+  width: 100%;
+  height: 100%;
   overflow: visible;
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.watch-view {
+  position: absolute;
+}
+
+.prose[data-live] .watch svg {
+  display: none;
 }
 
 .prose[data-live] .desk {
@@ -286,30 +301,9 @@
   height: auto;
 }
 
-.trail g {
-  stroke: #7c8088;
-  stroke-width: 5;
-}
-
 .watch,
 .sitter {
   will-change: transform;
-}
-
-.runner {
-  stroke: var(--head);
-  stroke-width: 24;
-}
-
-.gear {
-  stroke-width: 1.9;
-}
-
-.gear text {
-  fill: var(--head);
-  stroke: none;
-  font: 500 34px var(--sans);
-  text-anchor: middle;
 }
 
 .platforms {
@@ -415,7 +409,7 @@
   }
 
   .prose {
-    --size: clamp(150px, 42vh, 256px);
+    --size: clamp(150px, min(44vh, 26vw), 340px);
     padding: 0 0 0 calc(50% + var(--gap) / 2);
   }
 
@@ -434,6 +428,10 @@
   .watch {
     top: calc(75vh - var(--size) / 2);
     margin-left: auto;
+  }
+
+  .watch svg {
+    margin-left: 0;
   }
 
   .platforms {
