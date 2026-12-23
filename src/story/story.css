@@ -815,6 +815,30 @@
 }
 
 .reading[data-live='pin'] h2 {
+  font-size: min(var(--h2), 3.9vw);
+  white-space: nowrap;
+}
+
+@media (min-width: 800px) and (max-width: 1239.98px) {
+  .trial {
+    font-size: 0.9375rem;
+  }
+
+  .trial > div {
+    grid-template-columns: 7.4em minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .trial dt {
+    font-size: 0.875rem;
+  }
+
+  .trial dd {
+    letter-spacing: -0.012em;
+  }
+}
+
+.reading[data-live='pin'] h2 {
   position: absolute;
   top: calc(var(--bar, 72px) + var(--scrn) * 0.075);
   padding: 0;
@@ -913,4 +937,20 @@
   .floor {
     break-inside: avoid;
   }
+}
+
+.ground svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  overflow: visible;
+  fill: none;
+  stroke: rgb(243 244 245 / 0.2);
+}
+
+.ground[data-cord] {
+  background: none;
+  border-color: transparent;
 }

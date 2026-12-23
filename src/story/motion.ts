@@ -81,7 +81,8 @@ export function lng(root: HTMLElement, pin: boolean) {
           const tl = psd();
           const rest = all(line, '.t:not(.core)');
           tl.fromTo(line, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0);
-          tl.from(all(line, '.tongue-icon'), { x: -14, duration: 0.8, ease: 'power2.out' }, 0.2);
+          const icon = all(line, '.tongue-icon');
+          if (icon.length) tl.from(icon, { x: -14, duration: 0.8, ease: 'power2.out' }, 0.2);
           if (rest.length) roll(tl, rest, 0.2, 0.8, -1, 0);
           drv(tl, line, { from: edge, to: edge - 0.11 });
         }
@@ -217,7 +218,45 @@ function dec(tl: Tl, part: HTMLElement, note: Element | null, pin: boolean) {
   if (note) tl.from(note, { opacity: 0, y: 10, duration: 0.14 }, 1.5);
 }
 
-function walk(tl: Tl, flrs: HTMLElement[], lane: number, t: number, beat: number) {
+const SAG = 6;
+
+function cord(flr: HTMLElement) {
+  const el = flr.querySelector<HTMLElement>('.ground')!;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const { width: wide, left } = box(el);
+  const lows = [0, 0];
+  const mids = all(flr, '.cell').map((cell) => box(cell).left - left);
+  svg.append(path);
+  el.append(svg);
+  el.dataset.cord = '';
+  const draw = () => {
+    const pts = [[0, 0], ...mids.map((x, i) => [x, lows[i]]), [wide, 0]];
+    path.setAttribute('d', pts.map(([x, y], i) => {
+      if (!i) return `M${x} .5`;
+      const [a, b] = pts[i - 1];
+      const mid = (x - a) / 2.6;
+      return `C${(a + mid).toFixed(1)} ${(b + 0.5).toFixed(2)} ${(x - mid).toFixed(1)} ${(y + 0.5).toFixed(2)} ${x.toFixed(1)} ${(y + 0.5).toFixed(2)}`;
+    }).join(''));
+  };
+  draw();
+  return {
+    foot(lane: number, x: number) {
+      mids[lane] = x - left;
+    },
+    low(lane: number, y: number) {
+      if (Math.abs(lows[lane] - y) < 0.01) return;
+      lows[lane] = y;
+      draw();
+    },
+    stop() {
+      svg.remove();
+      delete el.dataset.cord;
+    },
+  };
+}
+
+function walk(tl: Tl, flrs: HTMLElement[], cuts: ReturnType<typeof cord>[], lane: number, t: number, beat: number) {
   const cels = flrs.map((flr) => all(flr, '.cell')[lane]);
   const fig = cels[3].querySelector<HTMLElement>('.walker')!;
   const [crd, prsn] = fig.children as unknown as HTMLElement[];
@@ -230,6 +269,23 @@ function walk(tl: Tl, flrs: HTMLElement[], lane: number, t: number, beat: number
   const over = box(flrs[3].querySelector('.head')!).bottom <= box(cels[3]).top;
 
   const [from, to] = [box(ans), box(res)];
+  const mid = box(prsn);
+  cuts.forEach((one) => one.foot(lane, mid.left + mid.width / 2));
+  const sway = { t: 0 };
+  const swng = () => {
+    let down = 0;
+    cuts.forEach((one, i) => {
+      const on = (sway.t - i - 0.2) * 1.5;
+      const off = (sway.t - i - 1.03) * 1.5;
+      const rest = SAG * (1 - Math.exp(-4.2 * on) * Math.cos(11 * on));
+      const low = on <= 0 ? 0 : i === 3 || off <= 0 ? rest : SAG * Math.exp(-3.6 * off) * Math.cos(12 * off);
+      const fall = i === 3 ? low * (1 - 0.5 * soft(cap((sway.t - 4) / 0.8))) : low;
+      one.low(lane, sway.t >= 4.8 && i < 3 ? 0 : fall);
+      if (on > 0 && (i === 3 || off <= 0)) down = fall;
+    });
+    fig.style.translate = down ? `0 ${down.toFixed(2)}px` : '';
+  };
+  tl.fromTo(sway, { t: 0 }, { t: 4.8, duration: 4.8 * beat, onUpdate: swng, data: () => (fig.style.translate = '') }, t);
   const load = (rig: Rig) => (Math.max(hand(rig, 0)[1], hand(rig, 1)[1]) - 19) * unit;
   const held = load(move(3.5));
   act(tl, prsn, move, t, beat, (rig, at) => {
@@ -302,12 +358,14 @@ export function read(root: HTMLElement, pin: boolean) {
   const stop = scns((drv) => {
     const a = psd();
     const b = psd();
+    const cuts = flrs.map(cord);
+    undo = () => cuts.forEach((one) => one.stop());
     dec(a, frst, pin ? frst.querySelector('.part-note') : null, pin);
 
     if (!pin) {
       drv(a, frst.querySelector('.decode')!, { from: 0.8, to: 0.62 });
-      walk(b, flrs, 0, 0, 0.5);
-      walk(b, flrs, 1, 0.2, 0.5);
+      walk(b, flrs, cuts, 0, 0, 0.5);
+      walk(b, flrs, cuts, 1, 0.2, 0.5);
       drv(b, sec.querySelector('.trace')!, { from: 0.7, to: 0.78 });
       const last = thrd.querySelector('.found')!;
       const c = psd();
@@ -324,7 +382,10 @@ export function read(root: HTMLElement, pin: boolean) {
       const long = Math.max(c.duration(), run + 0.34);
       c.set({}, {}, long);
       drv(c, last, { from: from + away / innerHeight, to: from + (away + box(last).height - long * unit) / innerHeight }, (p) => deal.show(p * long));
-      undo = deal.stop;
+      undo = () => {
+        cuts.forEach((one) => one.stop());
+        deal.stop();
+      };
       return;
     }
 
@@ -338,13 +399,17 @@ export function read(root: HTMLElement, pin: boolean) {
     a.fromTo(frst.querySelector('.key'), { scale: 1.42 }, { scale: 1, duration: 0.12, ease: 'power2.inOut', immediateRender: false }, swap - 0.14);
     fade(a, lit, 1, 0, swap - 0.04, 0.16);
     fade(a, dim, 0.5, 0, swap - 0.04, 0.16);
-    fade(a, hds, 1, 0, swap + 0.05, 0.0001);
+    fade(a, all(frst, '.decode .means'), 1, 0, swap - 0.12, 0.12);
     a.set({}, {}, lngt);
     drv(a, frst, HELD);
 
+    a.progress(swap / lngt);
     const stg = [box(frst.querySelector('.decode')!).top, box(sec.querySelector('.trace')!).top];
     gsap.set(all(sec, '.trace'), { opacity: 0 });
     fade(b, all(sec, '.trace'), 0, 1, 0.03, 0.0001);
+    b.fromTo(hds, { visibility: 'visible' }, { visibility: 'hidden', duration: 0.0001, immediateRender: false }, 0.03);
+    fade(b, seat.map((head) => head.querySelector('.means')), 0, 1, 0.34, 0.12);
+    gsap.set(seat.map((head) => head.querySelector('.means')), { opacity: 0 });
     hds.forEach((head, i) => {
       const from = box(head.querySelector('.ins')!);
       const to = box(seat[i].querySelector('.ins')!);
@@ -354,9 +419,10 @@ export function read(root: HTMLElement, pin: boolean) {
         x: from.left - to.left, y: from.top - stg[0] - (to.top - stg[1]), scale: scl, transformOrigin: '0 0',
       }, { x: 0, y: 0, scale: 1, duration: 0.36, ease: 'power2.inOut' }, 0.08 + i * 0.03);
     });
+    a.progress(0);
     b.from([flrs[0].querySelector('.head'), ...all(sec, '.ground')], { opacity: 0, duration: 0.12 }, 0.4);
-    walk(b, flrs, 0, 0.6, 0.27);
-    walk(b, flrs, 1, 1.5, 0.2);
+    walk(b, flrs, cuts, 0, 0.6, 0.27);
+    walk(b, flrs, cuts, 1, 1.5, 0.2);
     b.set({}, {}, plyd.rtim);
     drv(b, sec, HELD);
 
@@ -376,6 +442,7 @@ export function read(root: HTMLElement, pin: boolean) {
     };
     thrd.addEventListener('reach', rch);
     undo = () => {
+      cuts.forEach((one) => one.stop());
       thrd.removeEventListener('reach', rch);
       bits.stop();
     };

@@ -343,3 +343,21 @@ for (const [w, h] of [[1440, 900], [390, 844]] as const) {
     }
   });
 }
+
+test('an instruction is never seen twice on its way to the next part', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 760 });
+  await page.goto('/#practice');
+  await page.waitForSelector('.reading[data-live=pin]');
+  const top = await page.evaluate(() => document.querySelectorAll('.reading .part')[1].getBoundingClientRect().top + scrollY);
+  for (let y = -40; y < 90; y += 8) {
+    await jump(page, top + y);
+    await page.waitForTimeout(60);
+    const seen = await page.evaluate(() => ['.decode .head .ins', '.trace .floor:nth-child(2) .head .ins'].filter((sel) => {
+      let el: Element | null = document.querySelector(sel);
+      if (getComputedStyle(el!).visibility === 'hidden') return false;
+      for (; el; el = el.parentElement) if (+getComputedStyle(el).opacity < 0.05) return false;
+      return true;
+    }).length);
+    expect(seen).toBe(1);
+  }
+});
