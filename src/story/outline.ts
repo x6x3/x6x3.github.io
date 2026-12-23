@@ -94,17 +94,7 @@ export function glyf(text: string, face: string, wt: string) {
   return lops;
 }
 
-export function oval(cx: number, cy: number, rx: number, ry: number, half: number): Loop[] {
-  const ring = (side: number) => Array.from({ length: 60 }, (_, i): Pt => {
-    const a = (side * i * Math.PI) / 30;
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    const long = Math.hypot(c * ry, s * rx);
-    return [cx + rx * c + (side * half * c * ry) / long, cy + ry * s + (side * half * s * rx) / long];
-  });
-  return [ring(1), ring(-1)];
-}
-
-export function limb(path: string, half: number) {
+export function limb(path: string) {
   const subs: Loop[] = [];
   let pts: Loop = [];
   for (const [, key, args] of path.matchAll(/([MLC])([^MLC]*)/g)) {
@@ -120,18 +110,5 @@ export function limb(path: string, half: number) {
       }
     }
   }
-  return subs.map((mid) => {
-    const way = mid.map((_, i) => {
-      const [a, b] = [mid[Math.max(0, i - 1)], mid[Math.min(mid.length - 1, i + 1)]];
-      return Math.atan2(b[1] - a[1], b[0] - a[0]);
-    });
-    const at = (i: number, turn: number): Pt => [mid[i][0] + half * Math.cos(way[i] + turn), mid[i][1] + half * Math.sin(way[i] + turn)];
-    const last = mid.length - 1;
-    const cap = (i: number, from: number) => Array.from({ length: 13 }, (_, k) => at(i, from + ((k + 1) * Math.PI) / 14));
-    const quar = Math.PI / 2;
-    return {
-      mid,
-      loop: [...mid.map((_, i) => at(i, -quar)), ...cap(last, -quar), ...mid.map((_, i) => at(last - i, quar)), ...cap(0, quar)] as Loop,
-    };
-  });
+  return subs;
 }

@@ -1,13 +1,13 @@
+import { area, wire, type Rect } from '../gem/dist';
+import { gem, type Shot } from '../gem/gem';
 import { cap, mix, part, soft, type Plan } from './deep';
-import { glyf, limb, oval, type Loop, type Pt } from './outline';
+import { glyf, limb, type Loop, type Pt } from './outline';
 
 type Vec = [number, number, number];
-type Body = { lops: Loop[]; at: Vec; size: number; yaw: number; tip: number; deep: number; lit: number; mids?: Loop[]; dark?: number };
+type Body = { dist: string; at: Vec; size: number; yaw: number; tip: number; deep: number; lit: number; pour: number; fill?: number; dark?: number };
 export type Spot = { x: number; y: number; k: number; tilt: number };
 
-const SUN = [-0.56, -0.68, 0.47];
-const PAGE = [9, 10, 11];
-const HEAD = [243, 244, 245];
+const RAD = 0.032;
 const DEEP = 0.15;
 const YAW = 0.44;
 const TIP = -0.2;
@@ -24,16 +24,25 @@ const keys = (list: number[][], t: number) => {
   if (i === list.length - 1) return list[i][1];
   return mix(list[i][1], list[i + 1][1], soft(part(t, [list[i][0], list[i + 1][0]])));
 };
-const near = ([x, y]: Pt, line: Loop) => {
-  let far = Infinity;
-  for (let i = 1; i < line.length; i++) {
-    const [[a, b], [c, d]] = [line[i - 1], line[i]];
-    const [u, v] = [c - a, d - b];
-    const t = cap(((x - a) * u + (y - b) * v) / (u * u + v * v || 1));
-    far = Math.min(far, Math.hypot(x - a - u * t, y - b - v * t));
-  }
-  return far;
+const rect = (lops: Loop[], pad: number): Rect => {
+  const all = lops.flat();
+  const [xs, ys] = [0, 1].map((k) => all.map((q) => q[k]));
+  const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  return { x: (l + r) / 2, y: (t + b) / 2, r: Math.max(r - l, b - t) / 2 + pad };
 };
+
+function sums() {
+  const el = document.createElement('canvas');
+  el.width = el.height = 1024;
+  const pen = el.getContext('2d')!;
+  pen.fillRect(0, 0, 1024, 1024);
+  pen.fillStyle = '#fff';
+  pen.font = '600 40px ui-monospace, SFMono-Regular, Menlo, monospace';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  for (let i = 0; i < 256; i++) pen.fillText(i.toString(16).padStart(2, '0'), (i % 16) * 64 + 32, (i >> 4) * 64 + 34);
+  return el;
+}
 
 export function name(root: HTMLElement, plan: Plan, from: number, held: boolean, far: number) {
   const home = root.querySelector<HTMLElement>('.found')!;
@@ -81,141 +90,56 @@ export function name(root: HTMLElement, plan: Plan, from: number, held: boolean,
   el.height = Math.round(high * fine);
   Object.assign(el.style, { left: `${-base.left}px`, top: `${top}px`, width: `${page}px`, height: `${high}px`, display: 'none' });
   home.append(el);
-  const pen = el.getContext('2d')!;
+  const make = gem(el, 1);
+  make?.back(sums());
+  make?.size(el.width, el.height);
+  lets.forEach(({ lops }, i) => {
+    const em = lops.map((loop) => loop.map(([x, y]): Pt => [x / size, y / size]));
+    make?.dist(`${i}`, area(em, rect(em, 0.05), 176, 0.007));
+  });
+  const last = { ring: '', body: '' };
 
   const hub = [held ? page / 2 - base.left : (box(mark).left + box(thr).right) / 2 - base.left, lets[0].mid[1]];
   const eye = { x: page / 2 - base.left, y: held ? base.height / 2 : hub[1] };
-  let dirt: number[] | null = null;
 
-  const plot = (one: Body, yaw: number, tip: number) => {
-    const { lops, mids, at, deep, lit, size: big, dark } = one;
-    const tint = (rgb: number[]) => `rgb(${rgb.map((c, i) => Math.round(mix(PAGE[i], c, lit))).join(' ')})`;
+  const plot = (one: Body, yaw: number, tip: number): Shot => {
+    const { at, deep, lit, fill, pour, size: big, dark, dist } = one;
     const [u, v, n] = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as Vec[]).map((way) => spin(spin(way, one.yaw, one.tip), yaw, tip));
     const lay = (deep / 2) * big;
     const seat = spin([at[0] - hub[0], at[1] - hub[1], at[2] - lay], yaw, tip);
     const org = [seat[0] + hub[0] + n[0] * lay, seat[1] + hub[1] + n[1] * lay, seat[2] + n[2] * lay];
-    const [low, tall] = [deep * big, deep > 0.2];
-    const eyes = [eye.x - org[0], eye.y - org[1], far - org[2]];
-    const [ex, ey, ez] = [u, v, n].map((way) => (way[0] * eyes[0] + way[1] * eyes[1] + way[2] * eyes[2]) / big);
-    const [ox, oy] = [base.left * fine, -top * fine];
-    const [sx, sy] = [u, v].map((way) => way[0] * SUN[0] + way[1] * SUN[1] + way[2] * SUN[2]);
-    let [x0, y0, x1, y1] = dirt ?? [1e9, 1e9, -1e9, -1e9];
-
-    const shot = lops.map((loop) => {
-      const out = new Float32Array(loop.length * 5);
-      loop.forEach(([a, b], i) => {
-        const x = org[0] + (u[0] * a + v[0] * b) * big;
-        const y = org[1] + (u[1] * a + v[1] * b) * big;
-        const z = org[2] + (u[2] * a + v[2] * b) * big;
-        for (let k = 0; k < (tall ? 2 : 1); k++) {
-          const near = far / (far - z + k * n[2] * low);
-          const px = (eye.x + (x - k * n[0] * low - eye.x) * near) * fine + ox;
-          const py = (eye.y + (y - k * n[1] * low - eye.y) * near) * fine + oy;
-          out[i * 5 + k * 2] = px;
-          out[i * 5 + k * 2 + 1] = py;
-          x0 = Math.min(x0, px);
-          x1 = Math.max(x1, px);
-          y0 = Math.min(y0, py);
-          y1 = Math.max(y1, py);
-        }
-        out[i * 5 + 4] = z;
-      });
-      return out;
-    });
-    dirt = [x0, y0, x1, y1];
-    if (dark) {
-      pen.globalCompositeOperation = 'source-atop';
-      const [xs, ys] = [0, 1].map((k) => shot[0].filter((_, i) => i % 5 === k));
-      const [l, r, t, m] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-      const soft = pen.createRadialGradient(0, 0, 0, 0, 0, 1.5);
-      const full = 0.5 * cap(dark / deep);
-      for (const [at, k] of [[0, 0.3], [0.2, 0.42], [0.42, 0.9], [0.56, 1], [0.68, 0.72], [0.8, 0.34], [0.9, 0.09], [1, 0]]) soft.addColorStop(at, `rgb(9 10 11 / ${full * k})`);
-      pen.fillStyle = soft;
-      pen.setTransform((r - l) / 2, 0, 0, (m - t) / 2, (l + r) / 2 + dark * 0.4 * fine, (t + m) / 2 + dark * 0.5 * fine);
-      pen.fillRect(-1.5, -1.5, 3, 3);
-      pen.resetTransform();
-      pen.globalCompositeOperation = 'source-over';
-    }
-
-    if (tall) {
-      const runs: { loop: number; from: number; long: number; more: number; tone: number; far: number }[] = [];
-      lops.forEach((loop, l) => {
-        const many = loop.length;
-        const sunk = mids && loop.map((p) => mids.some((mid, m) => m !== l && near(p, mid) < half - 0.3));
-        let last: (typeof runs)[number] | null = null;
-        for (let i = 0; i < many; i++) {
-          const k = (i + 1) % many;
-          const [p, q] = [loop[i], loop[k]];
-          const [a, b] = [q[1] - p[1], p[0] - q[0]];
-          if ((sunk && sunk[i] && sunk[k]) || a * (ex - p[0]) + b * (ey - p[1]) <= 0) {
-            last = null;
-            continue;
-          }
-          const tone = 44 + 150 * Math.max(0, (a * sx + b * sy) / (Math.hypot(a, b) || 1));
-          if (last && Math.abs(last.tone - tone) < 5 && last.long < 8) last.long++;
-          else {
-            if (last) last.more = 1;
-            runs.push((last = { loop: l, from: i, long: 1, more: 0, tone, far: far - shot[l][i * 5 + 4] }));
-          }
-        }
-      });
-      runs.sort((a, b) => b.far - a.far);
-      for (const { loop, from, long, more, tone } of runs) {
-        const [pts, many] = [shot[loop], lops[loop].length];
-        const mid = ((from + (long >> 1)) % many) * 5;
-        const end = ((from + long) % many) * 5;
-        const [x, y] = [pts[mid], pts[mid + 1]];
-        const [a, b] = [pts[end] - pts[from * 5], pts[end + 1] - pts[from * 5 + 1]];
-        const flat = a * a + b * b || 1;
-        const off = ((pts[mid + 3] - y) * a - (pts[mid + 2] - x) * b) / flat;
-        const hue = pen.createLinearGradient(x, y, x - b * off, y + a * off);
-        hue.addColorStop(0, tint([tone, tone + 1, tone + 3]));
-        hue.addColorStop(1, tint([tone * 0.6, tone * 0.6 + 1, tone * 0.6 + 3]));
-        pen.beginPath();
-        const [dx, dy] = [(b * off) / 40, (-a * off) / 40];
-        for (let i = 0; i <= long + more; i++) pen.lineTo(pts[((from + i) % many) * 5] + dx, pts[((from + i) % many) * 5 + 1] + dy);
-        for (let i = long + more; i >= 0; i--) pen.lineTo(pts[((from + i) % many) * 5 + 2], pts[((from + i) % many) * 5 + 3]);
-        pen.closePath();
-        pen.fillStyle = hue;
-        pen.fill();
-      }
-    }
-    if (ez <= 0) return;
-    pen.fillStyle = tint(HEAD.map((c) => c * mix(0.62, 1, cap(n[2]))));
-    pen.beginPath();
-    for (const pts of shot) {
-      for (let i = 0; i < pts.length; i += 5) {
-        if (i) pen.lineTo(pts[i], pts[i + 1]);
-        else pen.moveTo(pts[i], pts[i + 1]);
-      }
-      pen.closePath();
-    }
-    pen.fill();
+    const unit = 1 / (big * size);
+    const axis = [u, v, n].map((way) => way.map((k) => k * unit));
+    const from = [-base.left - eye.x, top - eye.y, -far];
+    const ray = [
+      ...axis.map((way) => way[0] / fine),
+      ...axis.map((way) => way[1] / fine),
+      ...axis.map((way) => way[0] * from[0] + way[1] * from[1] + way[2] * from[2]),
+    ];
+    const eyes = axis.map((way) => way[0] * (eye.x - org[0]) + way[1] * (eye.y - org[1]) + way[2] * (far - org[2])) as Vec;
+    return { dist, eye: eyes, ray, turn: [...u, ...v, ...n], deep: deep / size, rad: RAD, soft: melt, lit, fill, pour, dark };
   };
-
-  const wipe = () => {
-    if (dirt) pen.clearRect(dirt[0] - 4, dirt[1] - 4, dirt[2] - dirt[0] + 8, dirt[3] - dirt[1] + 8);
-    dirt = null;
-  };
+  let melt = 1;
 
   const show = (t: number, spot: Spot, seen: boolean) => {
     const done = t >= end;
-    text.style.opacity = done ? '' : '0';
-    el.style.display = done || !seen ? 'none' : '';
-    wipe();
-    if (done || !seen) return;
+    text.style.opacity = done || (!make && t >= plan.fly[1]) ? '' : '0';
+    el.style.display = done || !seen || !make ? 'none' : '';
+    if (done || !seen || !make) return;
     const late = t - from;
     const land = part(t, plan.fly);
     const yaw = keys([[plan.fly[0], 0], [plan.fly[1], YAW], [from + 0.9, YAW * 0.8], [from + 1.2, YAW], [end - 0.04, 0]], t);
     const tip = (yaw * TIP) / YAW;
     const flat = keys([[from + 1.3, 1], [end - 0.04, 0]], t);
     const deep = size * DEEP * flat;
+    const full = Math.max(1 - soft(part(land, [0.1, 0.8])), soft(part(t, [end - 0.4, end - 0.06])));
+    melt = Math.min(1, flat * 3) * (1 - 0.6 * full);
     const slid = keys([[0.5, step], [0.76, step / 2], [1.2, step / 2], [1.62, 0]], late);
     const open = 1 - soft(part(late, [0.5, 0.76]));
     const gray = mix(1, 0.5, keys([[0.6, 0], [0.76, 1], [1.02, 1], [1.18, 0]], late));
     const list: Body[] = [];
     const letr = (i: number, x: number, more: Partial<Body>) =>
-      list.push({ lops: lets[i].lops, at: [x, lets[i].mid[1], 0], size: 1, yaw: 0, tip: 0, deep, lit: 1, ...more });
+      list.push({ dist: `${i}`, pour: full, at: [x, lets[i].mid[1], 0], size: 1, yaw: 0, tip: 0, deep, lit: 1, ...more });
 
     if (land < 1) {
       for (const [i, side] of [[0, -0.5], [3, 0.5]]) {
@@ -227,28 +151,40 @@ export function name(root: HTMLElement, plan: Plan, from: number, held: boolean,
       const come = part(late, [0.71, 0.92]);
       const swap = part(late, [0.98, 1.2]);
       const deg = Math.PI / 2;
-      if (come > 0 && swap < 0.5) letr(1, lets[1].mid[0] + slid, { yaw: (deg - yaw) * (1 - soft(come)) - (deg + yaw) * soft(swap) * 2, lit: soft(cap(come * 4)) });
-      if (swap >= 0.5) letr(2, lets[2].mid[0] + slid, { yaw: 2 * (deg - yaw) * (1 - soft(swap)) });
+      if (come > 0 && swap < 0.5) letr(1, lets[1].mid[0] + slid, { yaw: (deg - yaw) * (1 - soft(come)) - (deg + yaw) * soft(swap) * 2, lit: soft(cap(come * 4)), fill: 0.86 });
+      if (swap >= 0.5) letr(2, lets[2].mid[0] + slid, { yaw: 2 * (deg - yaw) * (1 - soft(swap)), fill: 0.86 * (1 - soft(part(late, [1.09, 1.3]))) });
       letr(0, lets[0].mid[0] + slid, { lit: gray });
       const here = part(late, [0.4, 0.62]);
       if (here > 0) {
-        const at = (key: string) => Number(ring.getAttribute(key));
-        const loc = (loop: Loop) => loop.map(([x, y]): Pt => [x * unit, y * unit]);
-        const lims = limb(body.getAttribute('d')!, half / unit);
+        const at = (key: string) => (Number(ring.getAttribute(key)) * unit) / size;
+        const path = body.getAttribute('d')!;
+        if (path !== last.body) {
+          last.body = path;
+          const mids = limb(path).map((mid) => mid.map(([x, y]): Pt => [(x * unit) / size, (y * unit) / size]));
+          make.dist('body', wire(mids, half / size, rect(mids, half / size + 0.06), 112, 0.05));
+        }
+        const [cx, cy, rx, ry] = ['cx', 'cy', 'rx', 'ry'].map(at);
+        const loop = `${cx} ${cy} ${rx} ${ry}`;
+        if (loop !== last.ring) {
+          last.ring = loop;
+          const mid = Array.from({ length: 40 }, (_, i): Pt => [cx + rx * Math.cos((i * Math.PI) / 20), cy + ry * Math.sin((i * Math.PI) / 20)]);
+          make.dist('ring', wire([mid], half / size, rect([mid], half / size + 0.06), 96, 0.05, true));
+        }
         const spot: Vec = [orig[0] + slid - step * 0.4 * (1 - soft(here)), orig[1], 0];
-        const same = { at: spot, size: 1, yaw: 0, tip: 0, deep, lit: soft(here) * gray };
-        list.push({ ...same, lops: lims.map(({ loop }) => loc(loop)), mids: lims.map(({ mid }) => loc(mid)) });
+        const same = { at: spot, size: 1, yaw: 0, tip: 0, deep, lit: soft(here) * gray, pour: full };
+        list.push({ ...same, dist: 'body' });
         const u = part(late, [1.14, end - from]);
         const lift = deep * LIFT * soft(part(u, [0.02, 0.16])) * (1 - soft(part(u, [0.62, 0.9])));
-        list.push({ ...same, at: [spot[0], spot[1], lift], lops: oval(at('cx'), at('cy'), at('rx'), at('ry'), half / unit).map(loc), dark: lift });
+        list.push({ ...same, at: [spot[0], spot[1], lift], dist: 'ring', dark: 0.5 * cap(lift / deep) });
       }
     }
-    for (const one of list) plot(one, yaw, tip);
+    make.draw(list.map((one) => plot(one, yaw, tip)));
   };
 
   return {
     show,
     stop: () => {
+      make?.free();
       el.remove();
       text.style.opacity = '';
     },

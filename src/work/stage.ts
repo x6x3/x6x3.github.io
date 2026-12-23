@@ -7,7 +7,7 @@ import { wait, rows } from './rows';
 const HRT = [0.5, 219.5 / 664];
 const HALF = 6.5;
 const OPEN = 0.37;
-const MOST = 5.6e6;
+const MOST = 3.6e6;
 const SLNT = [0.96, -0.28];
 
 const clip = (n: number) => Math.min(1, Math.max(0, n));
@@ -31,7 +31,7 @@ export function stg(el: HTMLElement) {
   const text = find('.views li') as HTMLElement[];
   const cuts: number[][] = JSON.parse(el.dataset.rows ?? '[]');
   const zoom = pics.map(spot);
-  const mark = chip && el.dataset.mark ? bulk(el.dataset.mark) : null;
+  const mark = chip && el.dataset.mark ? bulk(el.dataset.mark, pics[0].querySelector('img')!) : null;
   const cam = { side: 0, go: 0 };
   const view = { x: 0, y: 0, w: 0 };
   let veil: Veil | null = null;
@@ -43,9 +43,10 @@ export function stg(el: HTMLElement) {
     if (!mark || !wide) return;
     const at = look(cam.go, cam.side);
     const [pic] = pics;
-    mark.draw(at, view, veil);
     const seen = clip((cam.go - 0.14) / 0.4) ** 1.1;
-    cast.segs = [...mark.segs(at), ...pane(at, box.clientHeight / wide, seen ** 2)];
+    const high = box.clientHeight / wide;
+    mark.draw(at, view, veil, high, seen);
+    cast.segs = [...mark.segs(at), ...pane(at, high, seen ** 2)];
     pic.style.transform = cam.go === 1 ? '' : room(at, wide);
     pic.style.opacity = `${seen}`;
   };
@@ -70,8 +71,7 @@ export function stg(el: HTMLElement) {
         const high = mark.el.clientHeight;
         const dpr = Math.min(2, devicePixelRatio, Math.sqrt(MOST / (full * high)));
         wide = r.width;
-        mark.el.width = Math.round(full * dpr);
-        mark.el.height = Math.round(high * dpr);
+        mark.size(Math.round(full * dpr), Math.round(high * dpr));
         const note = find('.views')[0].getBoundingClientRect();
         const side = note.right <= r.left;
         veil = {
@@ -86,7 +86,7 @@ export function stg(el: HTMLElement) {
       size.observe(scn);
       undo.push(() => {
         size.disconnect();
-        mark.el.remove();
+        mark.free();
         pics[0].removeAttribute('style');
       });
     }
