@@ -364,6 +364,35 @@
   margin-bottom: 18px;
 }
 
+.deep-line {
+  order: 1;
+  flex-basis: 100%;
+  visibility: hidden;
+  color: var(--dim);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+.deep-line[data-on] {
+  visibility: visible;
+}
+
+.deep-line .spot {
+  color: var(--head);
+  font-family: var(--mono);
+  font-size: 0.9375em;
+}
+
+@media (min-width: 900px) {
+  .deep-line {
+    order: 0;
+    flex: 1;
+    margin-bottom: 25px;
+    text-align: right;
+  }
+}
+
 .seat .glass-label {
   flex-wrap: nowrap;
   align-items: center;

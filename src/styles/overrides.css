@@ -191,6 +191,7 @@
     padding-block: 32px 0;
   }
 
+  .deep-line,
   .closing a[href='#main'] {
     display: none;
   }

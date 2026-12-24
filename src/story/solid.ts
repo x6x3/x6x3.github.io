@@ -65,9 +65,9 @@ export function name(root: HTMLElement, plan: Plan, from: number, held: boolean,
     el.append(foot);
     const line = Math.round(box(foot).bottom - base.top) + base.top - r.top - r.height / 2;
     foot.remove();
-    const lops = glyf(el.textContent!, sty.fontFamily, sty.fontWeight);
+    const [face, wt] = [sty.fontFamily, sty.fontWeight];
     return {
-      lops: lops.map((loop) => loop.map(([x, y]): Pt => [x * size, y * size + line])),
+      cut: () => glyf(el.textContent!, face, wt).map((loop) => loop.map(([x, y]): Pt => [x, y + line / size])),
       mid: [r.left - base.left + r.width / 2, r.top - base.top + r.height / 2],
     };
   });
@@ -90,13 +90,29 @@ export function name(root: HTMLElement, plan: Plan, from: number, held: boolean,
   el.height = Math.round(high * fine);
   Object.assign(el.style, { left: `${-base.left}px`, top: `${top}px`, width: `${page}px`, height: `${high}px`, display: 'none' });
   home.append(el);
-  const make = gem(el, 1);
-  make?.back(sums());
-  make?.size(el.width, el.height);
-  lets.forEach(({ lops }, i) => {
-    const em = lops.map((loop) => loop.map(([x, y]): Pt => [x / size, y / size]));
-    make?.dist(`${i}`, area(em, rect(em, 0.05), 176, 0.007));
-  });
+  let make: ReturnType<typeof gem> = null;
+  const jobs = [
+    () => {
+      make = gem(el, 1);
+      make?.size(el.width, el.height);
+    },
+    () => make?.back(sums()),
+    ...lets.map(({ cut }, i) => () => {
+      if (!make) return;
+      const lops = cut();
+      make.dist(`${i}`, area(lops, rect(lops, 0.05), 176, 0.007));
+    }),
+  ];
+  let id = 0;
+  const work = () => {
+    jobs.shift()?.();
+    if (jobs.length) id = window.setTimeout(work, 90);
+  };
+  id = window.setTimeout(work, 1200);
+  const rush = () => {
+    clearTimeout(id);
+    while (jobs.length) jobs.shift()!();
+  };
   const last = { ring: '', body: '' };
 
   const hub = [held ? page / 2 - base.left : (box(mark).left + box(thr).right) / 2 - base.left, lets[0].mid[1]];
@@ -123,6 +139,7 @@ export function name(root: HTMLElement, plan: Plan, from: number, held: boolean,
 
   const show = (t: number, spot: Spot, seen: boolean) => {
     const done = t >= end;
+    if (seen && !done && jobs.length) rush();
     text.style.opacity = done || (!make && t >= plan.fly[1]) ? '' : '0';
     el.style.display = done || !seen || !make ? 'none' : '';
     if (done || !seen || !make) return;
@@ -184,6 +201,8 @@ export function name(root: HTMLElement, plan: Plan, from: number, held: boolean,
   return {
     show,
     stop: () => {
+      clearTimeout(id);
+      jobs.length = 0;
       make?.free();
       el.remove();
       text.style.opacity = '';

@@ -1,12 +1,25 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { hndl, lnks } from '../content/public';
 import { GLnk } from '../glass';
 import { SIT } from '../mark/poses';
 import { Prsn } from '../mark/Person';
+import { foll } from '../motion/scroll';
 import { Icon } from './Icon';
 import { useW } from './useWave';
 
 export function Foot() {
+  const deep = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    const [far, hex] = deep.current!.querySelectorAll('span');
+    return foll(deep.current!, () => {
+      const y = Math.round(scrollY);
+      far.textContent = y.toLocaleString('en');
+      hex.textContent = `0x${y.toString(16).padStart(4, '0')}`;
+      deep.current!.dataset.on = '';
+    }, { from: 1.1, to: 0, lag: 0 });
+  }, []);
+
   const [fig, wave] = useW(SIT);
 
   useEffect(() => {
@@ -47,6 +60,9 @@ export function Foot() {
             </span>
           </GLnk>
         </div>
+        <p ref={deep} className="deep-line">
+          You are <span>0</span> pixels down. I would say <span className="spot" translate="no">0x0000</span>.
+        </p>
         <a className="text-link quiet" href="#main">
           Back to top
           <Icon name="top" />
