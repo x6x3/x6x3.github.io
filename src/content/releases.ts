@@ -41,4 +41,26 @@ export const rels: Rel[] = [
       },
     ],
   },
+  {
+    slug: 'hexiar',
+    ttl: 'Hexiar',
+    kind: 'Runtime dumper',
+    sent: 'See inside an iPhone app while it runs.',
+    role: 'Designed and built by me.',
+    plat: 'iOS 15 and later',
+    made: ['Swift', 'Objective-C'],
+    stat: 'released',
+    clrd: '2026-12-25',
+    site: 'https://x6x3.github.io/repo/hexiar.html',
+    evid: 'Version 1.0 is out for rootless, rootful and RootHide.',
+    mark: 'M48 80A80 80 0 0 1 208 80H176A48 48 0 0 0 80 80ZM32 112H80V144L44.8 176L80 208V256H32ZM224 112H176V144L211.2 176L176 208V256H224ZM107.2 176A20.8 20.8 0 1 0 148.8 176A20.8 20.8 0 1 0 107.2 176Z',
+    vws: [
+      {
+        src: '/work/hexiar-open',
+        alt: 'An iPhone lying down while its app comes apart above it: a display that reads 0x63, sixteen keys and an Open button. Under the phone is the function that answers.',
+        w: 1200,
+        h: 1200,
+      },
+    ],
+  },
 ];

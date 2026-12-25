@@ -2,4 +2,5 @@
 @import './base.css';
 @import './layout.css';
 @import '../work/work.css';
+@import '../work/hexa.css';
 @import './overrides.css';

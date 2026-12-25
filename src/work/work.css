@@ -438,6 +438,11 @@
   display: block;
 }
 
+.uncover[data-tall] img {
+  width: 100%;
+  max-height: none;
+}
+
 .uncover :is(picture, video) {
   transform-origin: 50% 0;
 }

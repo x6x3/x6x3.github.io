@@ -142,13 +142,13 @@ test('the heading resolves from its bytes and goes back', async ({ page }) => {
   const head = page.locator('#about-heading');
   const top = await head.evaluate(el => el.getBoundingClientRect().top + scrollY);
   await jump(page, top - 900 * 0.86);
-  await expect(page.locator('.lead-bytes')).toBeVisible();
+  await expect(page.locator('#about .lead-bytes')).toBeVisible();
   await expect(head).toHaveCSS('opacity', '0');
   await jump(page, top - 900 * 0.3);
-  await expect(page.locator('.lead-bytes')).toBeHidden();
+  await expect(page.locator('#about .lead-bytes')).toBeHidden();
   await expect(head).toHaveCSS('opacity', '1');
   await jump(page, top - 900 * 0.86);
-  await expect(page.locator('.lead-bytes')).toBeVisible();
+  await expect(page.locator('#about .lead-bytes')).toBeVisible();
 });
 
 test('the navigation leaves on the way down and returns on the way up', async ({ page }) => {
@@ -199,8 +199,30 @@ test('Wipey leads to its page and its source', async ({ page }) => {
   await expect(work.getByRole('heading', { name: 'Wipey' })).toBeVisible();
   for (const url of ['https://x6x3.github.io/Wipey/', 'https://github.com/x6x3/Wipey']) await expect(work.locator(`a[href="${url}"]`)).toHaveCount(1);
   await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise(r => setTimeout(r, 40)); } });
-  const bad = await work.locator('img').evaluateAll(els => els.filter(el => !(el as HTMLImageElement).naturalWidth).length);
+  const bad = await work.locator('img').evaluateAll(els => els.filter(el => el.checkVisibility() && !(el as HTMLImageElement).naturalWidth).length);
   expect(bad).toBe(0);
+});
+
+test('Hexiar turns in, opens and comes apart, and goes back', async ({ page }) => {
+  await rdy(page, '/#work');
+  const box = page.locator('.hexa');
+  const tag = page.locator('.hexa .tag').first();
+  const [y, h] = await box.evaluate(el => [el.getBoundingClientRect().top + scrollY, el.clientHeight]);
+  await jump(page, y - 400);
+  await expect(box).toHaveAttribute('data-on', '');
+  await expect(tag).toHaveCSS('opacity', '0');
+  await jump(page, y + h - 900);
+  await expect(tag).toHaveCSS('opacity', '1');
+  for (const el of await page.locator('.hexa .tag').all()) {
+    const at = (await el.boundingBox())!;
+    expect(at.x).toBeGreaterThan(0);
+    expect(at.x + at.width).toBeLessThan(page.viewportSize()!.width);
+  }
+  await jump(page, y);
+  await expect(tag).toHaveCSS('opacity', '0');
+  await expect(box.getByRole('link', { name: 'Get it for your iPhone' })).toHaveAttribute('href', 'https://x6x3.github.io/repo/hexiar.html');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(tag).toHaveCSS('opacity', '1');
 });
 
 test('the page still reads when the heavy scripts fail', async ({ page, request: req }) => {

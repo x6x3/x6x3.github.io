@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { frof, type Rel } from '../content/project';
 import { Byts } from './Bytes';
 import { Ent } from './Entry';
+import { Hexa } from './Hexa';
 import { Clip, Shot } from './Media';
 import { Lnks, Tile } from './Parts';
 import { Vws } from './Views';
@@ -68,6 +69,7 @@ export function Work({ list }: { list: Rel[] }) {
       </h2>
       {list.length > 2 && <Idx list={list} />}
       {list.map((item, plc) => {
+        if (item.slug === 'hexiar') return <Hexa key={item.slug} {...item} />;
         const form = frof(item, plc);
         return form === 'scene' ? <Scn key={item.slug} {...item} /> : <Ent key={item.slug} rel={item} form={form} />;
       })}
