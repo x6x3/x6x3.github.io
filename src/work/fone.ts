@@ -1,18 +1,17 @@
 import {
-  AmbientLight, BackSide, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, Mesh,
-  MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Path, Scene, ShapeGeometry, Shape, SRGBColorSpace, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AdditiveBlending, AmbientLight, BackSide, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Path, Scene, ShapeGeometry, Shape, SRGBColorSpace, Vector3, WebGLRenderer,
   type Material, type Texture,
 } from 'three';
-import { toCreasedNormals as fine } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { SIZE, hull } from './case';
 import { KEYS, call, lays, type Lay } from '../content/lock';
 
 const [W, H] = [440, 956];
-const EDGE = 11;
 const RAD = 62;
-const DEEP = 46;
+const DEEP = SIZE.d;
 const BASE = DEEP / 2 + 0.6;
 const LIFT = 128;
-const SINK = 270;
+const SINK = 292;
 const FOV = 20;
 const BTN = { x: 394, y: 164, s: 36 };
 const PAN = { x: 90, y: 208, w: 340, h: 480, r: 22 };
@@ -62,6 +61,8 @@ export async function fone(el: HTMLCanvasElement) {
   const [app, tool] = await Promise.all(['app', 'tool'].map((name) => load(`/work/hexiar-${name}.webp`)));
   const gl = new WebGLRenderer({ canvas: el, alpha: true, antialias: true, powerPreference: 'high-performance' });
   gl.outputColorSpace = SRGBColorSpace;
+  gl.toneMapping = ACESFilmicToneMapping;
+  gl.toneMappingExposure = 1.05;
   const best = gl.capabilities.getMaxAnisotropy();
   const junk: { dispose(): void }[] = [gl];
   const keep = <T extends { dispose(): void }>(one: T) => (junk.push(one), one);
@@ -74,24 +75,33 @@ export async function fone(el: HTMLCanvasElement) {
   const face = (map: Texture, open = false) => keep(new MeshBasicMaterial({ map, transparent: open, depthWrite: !open, toneMapped: false, side: DoubleSide }));
 
   const room = new Scene();
-  const lamp = (x: number, y: number, z: number, w: number, h: number, lit: number) => {
-    const one = new Mesh(keep(new PlaneGeometry(w, h)), keep(new MeshBasicMaterial({ color: new Color(lit, lit, lit), side: DoubleSide })));
+  const card = (x: number, y: number, z: number, w: number, h: number, lit: number, fade = 0.5) => {
+    const [out, ink] = sheet(64, 64);
+    const wash = ink.createRadialGradient(32, 32, 32 * (1 - fade), 32, 32, 45);
+    wash.addColorStop(0, '#fff');
+    wash.addColorStop(1, '#000');
+    ink.fillStyle = wash;
+    ink.fillRect(0, 0, 64, 64);
+    const one = new Mesh(keep(new PlaneGeometry(w, h)), keep(new MeshBasicMaterial({ map: skin(out), color: new Color(lit, lit, lit), side: DoubleSide, blending: AdditiveBlending, depthWrite: false })));
     one.position.set(x, y, z);
     one.lookAt(0, 0, 0);
     room.add(one);
   };
-  room.add(new Mesh(keep(new BoxGeometry(40, 40, 40)), keep(new MeshBasicMaterial({ color: '#0b0c0e', side: BackSide }))));
-  lamp(-9, 10, 8, 7, 14, 9);
-  lamp(13, 2, 3, 2, 18, 6);
-  lamp(0, -12, 6, 16, 2, 2.2);
-  lamp(4, 9, -12, 14, 5, 5);
+  room.add(new Mesh(keep(new BoxGeometry(60, 60, 60)), keep(new MeshBasicMaterial({ color: '#101113', side: BackSide }))));
+  card(-10, 9, 11, 11, 16, 3);
+  card(14, 3, 5, 3, 22, 7, 0.3);
+  card(-15, 0, -2, 3, 24, 4, 0.3);
+  card(0, 15, 2, 20, 6, 3.4);
+  card(7, 9, 15, 20, 15, 1.7, 0.95);
+  card(-8, -4, 17, 9, 14, 0.5, 0.95);
+  card(0, -14, 8, 18, 4, 2.4);
   const pm = keep(new PMREMGenerator(gl));
-  const env = keep(pm.fromScene(room, 0.03));
+  const env = keep(pm.fromScene(room, 0.02));
 
   const scn = new Scene();
   scn.environment = env.texture;
   scn.add(new AmbientLight('#fff', 0.12));
-  const sun = new DirectionalLight('#fff', 1.6);
+  const sun = new DirectionalLight('#fff', 0.5);
   sun.position.set(-500, 900, 900);
   scn.add(sun);
   const cam = new PerspectiveCamera(FOV, 1, 100, 20000);
@@ -105,35 +115,7 @@ export async function fone(el: HTMLCanvasElement) {
     to.add(one);
     return one;
   };
-  const metl = keep(new MeshPhysicalMaterial({ color: '#666a70', metalness: 1, roughness: 0.34, clearcoat: 0.25, clearcoatRoughness: 0.4 }));
-  const rail = keep(new MeshStandardMaterial({ color: '#1c1e21', metalness: 0.9, roughness: 0.5 }));
-  const back = keep(new MeshPhysicalMaterial({ color: '#26282c', metalness: 0.55, roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.35 }));
-  const glas = keep(new MeshPhysicalMaterial({ color: '#030304', metalness: 0, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.04 }));
-  const [ow, oh, or] = [W + EDGE * 2 + 6, H + EDGE * 2 + 6, RAD + EDGE + 3];
-
-  const hull = new ExtrudeGeometry(rond(new Shape(), ow - 12, oh - 12, or - 6), { depth: DEEP - 14, bevelEnabled: true, bevelSize: 6, bevelThickness: 7, bevelSegments: 8, curveSegments: 40 });
-  hull.translate(0, 0, -(DEEP - 14) / 2);
-  put(fine(hull, 0.6), metl);
-  put(flat(ow - 9, oh - 9, or - 4), glas, 0, 0, DEEP / 2 + 0.3);
-  const rear = put(flat(ow - 34, oh - 320, or - 20), back, 0, -118, -DEEP / 2 - 0.3);
-  rear.rotation.y = Math.PI;
-  for (const [x, y, h] of [[-1, 262, 34], [-1, 186, 62], [-1, 108, 62], [1, 150, 98], [1, -150, 70]]) {
-    put(new BoxGeometry(5, h, 13, 1, 1, 1), metl, x * (ow / 2 + 0.6), y, 0);
-    put(new BoxGeometry(1, h + 4, 17), rail, x * (ow / 2 - 0.1), y, 0);
-  }
-  const deck = new ExtrudeGeometry(rond(new Shape(), ow - 34, 190, 62), { depth: 10, bevelEnabled: true, bevelSize: 5, bevelThickness: 5, bevelSegments: 6, curveSegments: 20 });
-  put(fine(deck, 0.6), metl, 0, oh / 2 - 126, -DEEP / 2 - 13);
-  const pane = keep(new MeshPhysicalMaterial({ color: '#050506', roughness: 0.55, envMapIntensity: 0.2 }));
-  const iris = keep(new MeshPhysicalMaterial({ color: '#1b1e22', metalness: 0.4, roughness: 0.2, envMapIntensity: 0.5 }));
-  const eyes = [[142, 372], [142, 292], [70, 332]];
-  for (const [x, y] of eyes) {
-    const ring = put(new CylinderGeometry(39, 41, 16, 56), rail, x, y, -DEEP / 2 - 21);
-    ring.rotation.x = Math.PI / 2;
-    const lens = put(new CircleGeometry(33, 56), pane, x, y, -DEEP / 2 - 29.2);
-    lens.rotation.y = Math.PI;
-    const core = put(new CircleGeometry(13, 40), iris, x, y, -DEEP / 2 - 29.6);
-    core.rotation.y = Math.PI;
-  }
+  hull(body, keep, best);
 
   const k = app.naturalWidth / W;
   const [main, pen] = sheet(W * k, H * k);
@@ -243,7 +225,7 @@ export async function fone(el: HTMLCanvasElement) {
     cam.far = far * 1.9;
     cam.updateProjectionMatrix();
     body.position.set(p.x, -p.y, 0);
-    body.scale.setScalar(p.w / ow);
+    body.scale.setScalar(p.w / SIZE.w);
     body.rotation.set(p.tip, p.yaw, p.roll);
     for (const { one, z, at, slab } of flys) {
       const up = p.lift(at);
